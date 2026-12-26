@@ -1,0 +1,58 @@
+{
+  "nombre": "Michi",
+  "especie": "Gato",
+  "autor": "zumaetaadriel2",
+  "color": "#8a8f98",
+  "cuadros": [
+    [
+      "  /\\___/\\ ",
+      " (  o o  )",
+      " ( = ^ = )",
+      "  (\")_(\")~"
+    ],
+    [
+      "  /\\___/\\ ",
+      " (  - -  )",
+      " ( = ^ = )",
+      "  (\")_(\")~"
+    ],
+    [
+      "  /\\___/\\ ",
+      " (  ^ ^  )",
+      " ( = ^ = )",
+      "  (\")_(\")/"
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "Ah, eres tú. Puedes empezar.",
+      "Autorizo esta sesión.",
+      "Me senté aquí. Ahora este editor es mío."
+    ],
+    "trabajando": [
+      "Yo ya lo hubiera hecho. Pero no quise.",
+      "Trabajen. Yo juzgo en silencio.",
+      "Estoy ocupado mirando la pared."
+    ],
+    "fin": [
+      "Aceptable.",
+      "Terminó. Mi comida, pues.",
+      "No está mal, para ser humanos y robots."
+    ],
+    "error": [
+      "Yo empujé eso de la mesa. No me arrepiento.",
+      "No era un bug, era mi juguete.",
+      "Qué vergüenza ajena, oye."
+    ],
+    "noche": [
+      "Ahora sí me despierto yo.",
+      "Son las tres: hora de correr sin motivo.",
+      "Duerme. Yo me siento en tu cara luego."
+    ],
+    "clic": [
+      "Tienes tres caricias. Va una.",
+      "Prrr… digo, ¿qué quieres?",
+      "Ahí no. Ahí tampoco. Ahí, bueno."
+    ]
+  }
+}

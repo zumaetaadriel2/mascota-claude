@@ -1,0 +1,61 @@
+{
+  "nombre": "Ají",
+  "especie": "Chihuahua",
+  "autor": "zumaetaadriel2",
+  "color": "#c07a3e",
+  "cuadros": [
+    [
+      "|\\       /|",
+      "| \\_____/ |",
+      " \\ O   O / ",
+      "  \\  .  /  ",
+      "   \\_w_/   "
+    ],
+    [
+      "|\\       /|",
+      "| \\_____/ |",
+      " \\ -   - / ",
+      "  \\  .  /  ",
+      "   \\_w_/   "
+    ],
+    [
+      "|\\       /|",
+      "| \\_____/ |",
+      " \\ ^   ^ / ",
+      "  \\  .  /  ",
+      "   \\_U_/   "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Llegó la seguridad! Dos kilos de pura furia.",
+      "Chiquito, pero picante.",
+      "¿Quién anda ahí? Ah, eres tú. Pasa."
+    ],
+    "trabajando": [
+      "Tiemblo, pero de concentración.",
+      "Si ese test falla, me va a escuchar.",
+      "Vigilo al servidor. No le tengo miedo."
+    ],
+    "fin": [
+      "¡Terminó! Lo asusté para que se apure.",
+      "¡Ja! Pan comido. Literal, ¿hay pan?",
+      "Misión cumplida. Ya puedo dejar de temblar."
+    ],
+    "error": [
+      "¡Sujétenme, que lo muerdo!",
+      "¿Un error? ¡Dile que salga si es valiente!",
+      "No tiemblo de miedo, tiemblo de cólera."
+    ],
+    "noche": [
+      "Hasta los bravos dormimos, pues.",
+      "Tengo frío. Tápame con el teclado.",
+      "Última ronda de vigilancia y a la cama."
+    ],
+    "clic": [
+      "¡Oye! Bueno, ya, sigue.",
+      "Soy una fiera. Una fiera mimosa.",
+      "Si le cuentas a alguien, lo niego."
+    ]
+  }
+}

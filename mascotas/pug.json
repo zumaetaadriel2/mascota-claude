@@ -1,0 +1,65 @@
+{
+  "nombre": "Don Pancho",
+  "especie": "Pug",
+  "autor": "zumaetaadriel2",
+  "color": "#b08850",
+  "tenues": "~",
+  "cuadros": [
+    [
+      " .-^-----^-.",
+      " |/ ~~~~~ \\|",
+      " | (O)_(O) |",
+      " |  (_@_)  |",
+      "  \\_ \\_/ _/ ",
+      "    '---'   "
+    ],
+    [
+      " .-^-----^-.",
+      " |/ ~~~~~ \\|",
+      " | (-)_(-) |",
+      " |  (_@_)  |",
+      "  \\_ \\_/ _/ ",
+      "    '---'   "
+    ],
+    [
+      " .-^-----^-.",
+      " |/ ~~~~~ \\|",
+      " | (^)_(^) |",
+      " |  (_@_)  |",
+      "  \\_ \\U/ _/ ",
+      "    '---'   "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "Llegué caminando. Denme un minuto para respirar.",
+      "Buenos días. ¿Ya es hora del lonche?",
+      "Arrugado, pero elegante."
+    ],
+    "trabajando": [
+      "Trabajen tranquilos, yo ronco bajito.",
+      "Tanto esfuerzo me dio hambre.",
+      "Miro la pantalla sin pestañear. Casi."
+    ],
+    "fin": [
+      "¡Terminamos! Yo puse el apoyo moral.",
+      "Quedó más liso que mi frente. O sea…",
+      "Celebremos con una siestita."
+    ],
+    "error": [
+      "Uy. Se arrugó el código.",
+      "Puse esta cara antes de ver el error, ah.",
+      "Respira hondo. Yo no puedo, pero tú sí."
+    ],
+    "noche": [
+      "Ronco, luego existo.",
+      "Apaga la luz, pues, que brillo de sueño.",
+      "Mis arrugas necesitan ocho horas."
+    ],
+    "clic": [
+      "Cuidado, que me desinflo.",
+      "Una arruga más y listo, masaje completo.",
+      "¿Traes comida o solo cariño? Acepto ambos."
+    ]
+  }
+}

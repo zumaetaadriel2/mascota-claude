@@ -1,0 +1,175 @@
+// Lógica pura: sin `$`, sin dibujo. La usan el mod, las pruebas y scripts/validar.mjs.
+
+export const MOMENTOS = ['inicio', 'trabajando', 'fin', 'error', 'noche', 'clic'] as const
+export type Momento = (typeof MOMENTOS)[number]
+
+/** Lo que se puede escribir en «frases»: los momentos y el comodín. */
+export const GRUPOS = [...MOMENTOS, 'cualquiera'] as const
+export type Grupo = (typeof GRUPOS)[number]
+export type Frases = Partial<Record<Grupo, string[]>>
+
+export type Mascota = {
+  id: string
+  nombre: string
+  especie: string
+  autor?: string
+  color?: string
+  tenues?: string
+  /** Normal, parpadeo y, si hay tercero, gesto al recibir un clic. */
+  cuadros: string[][]
+  frases: Frases
+}
+
+export const LIMITES = {
+  ancho: 22,
+  alto: 10,
+  frase: 90,
+  nombre: 20,
+} as const
+
+export const ID_VALIDO = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+const esTexto = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+const esObjeto = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Todos los problemas de una mascota, en español; lista vacía si está bien. */
+export function revisar(id: string, dato: unknown): string[] {
+  const malas: string[] = []
+
+  if (!ID_VALIDO.test(id)) {
+    malas.push('el nombre del archivo solo lleva minúsculas sin tilde, números y guiones')
+  }
+  if (!esObjeto(dato)) {
+    return [...malas, 'el archivo debe contener un objeto JSON { … }']
+  }
+  if (!esTexto(dato.nombre) || dato.nombre.length > LIMITES.nombre) {
+    malas.push(`«nombre» es obligatorio y tiene como máximo ${LIMITES.nombre} caracteres`)
+  }
+  if (!esTexto(dato.especie)) {
+    malas.push('«especie» es obligatoria')
+  }
+  if (dato.color !== undefined && !(esTexto(dato.color) && /^#[0-9a-f]{6}$/i.test(dato.color))) {
+    malas.push('«color» debe ser hexadecimal, como "#b5702c"')
+  }
+  if (dato.tenues !== undefined && typeof dato.tenues !== 'string') {
+    malas.push('«tenues» debe ser un texto con los caracteres que van más claros')
+  }
+
+  revisarCuadros(dato.cuadros, malas)
+  revisarFrases(dato.frases, malas)
+
+  return malas
+}
+
+function revisarCuadros(cuadros: unknown, malas: string[]) {
+  if (!Array.isArray(cuadros) || cuadros.length < 2 || cuadros.length > 3) {
+    malas.push('«cuadros» debe tener 2 o 3 dibujos')
+    return
+  }
+
+  const primero: unknown = cuadros[0]
+  const alto = Array.isArray(primero) ? primero.length : 0
+  const ancho = Array.isArray(primero) ? String(primero[0] ?? '').length : 0
+
+  if (alto < 1 || alto > LIMITES.alto || ancho < 1 || ancho > LIMITES.ancho) {
+    malas.push(`el dibujo debe medir como máximo ${LIMITES.ancho} columnas por ${LIMITES.alto} filas`)
+  }
+
+  cuadros.forEach((cuadro: unknown, c) => {
+    if (!Array.isArray(cuadro) || cuadro.length !== alto) {
+      malas.push(`el cuadro ${c + 1} debe tener ${alto} filas, como el primero`)
+      return
+    }
+    cuadro.forEach((fila: unknown, f) => {
+      const donde = `cuadro ${c + 1}, fila ${f + 1}`
+      if (typeof fila !== 'string') {
+        malas.push(`${donde}: debe ser un texto`)
+      } else if (!/^[\x20-\x7e]*$/.test(fila)) {
+        malas.push(`${donde}: usa solo caracteres ASCII, sin tildes ni emojis`)
+      } else if (fila.length !== ancho) {
+        malas.push(`${donde}: mide ${fila.length} y debe medir ${ancho}; completa con espacios`)
+      }
+    })
+  })
+}
+
+function revisarFrases(frases: unknown, malas: string[]) {
+  if (!esObjeto(frases)) {
+    malas.push('«frases» es obligatorio')
+    return
+  }
+  for (const grupo of Object.keys(frases)) {
+    if (!(GRUPOS as readonly string[]).includes(grupo)) {
+      malas.push(`«frases.${grupo}» no existe; usa ${GRUPOS.join(', ')}`)
+    }
+  }
+  for (const grupo of GRUPOS) {
+    const lista = frases[grupo]
+    if (lista === undefined && grupo === 'cualquiera') continue
+    if (!Array.isArray(lista) || lista.length === 0) {
+      malas.push(`«frases.${grupo}» necesita al menos una frase`)
+      continue
+    }
+    lista.forEach((frase: unknown, i) => {
+      if (!esTexto(frase) || frase.length > LIMITES.frase) {
+        malas.push(`«frases.${grupo}» n.º ${i + 1}: entre 1 y ${LIMITES.frase} caracteres`)
+      }
+    })
+  }
+}
+
+/** De 10 p. m. a 6 a. m. */
+export const esNoche = (hora: number) => hora >= 22 || hora < 6
+
+/** De noche, el saludo siempre es nocturno y el cierre lo es la mitad de las veces. */
+export function momentoReal(momento: Momento, hora: number, azar: number): Momento {
+  if (!esNoche(hora)) return momento
+  if (momento === 'inicio') return 'noche'
+  return momento === 'fin' && azar < 0.5 ? 'noche' : momento
+}
+
+/** Una frase del momento, distinta de la anterior si hay de dónde elegir. */
+export function elegirFrase(
+  fuentes: readonly Frases[],
+  momento: Momento,
+  anterior: string | null,
+  azar: number,
+): string | null {
+  const todas = fuentes.flatMap(f => [...(f[momento] ?? []), ...(f.cualquiera ?? [])])
+  const otras = todas.filter(f => f !== anterior)
+  const lista = otras.length > 0 ? otras : todas
+  return lista[Math.floor(azar * lista.length)] ?? null
+}
+
+/** Texto de una persona: una línea, sin caracteres de control, con tope. */
+export const limpiar = (texto: string, tope: number) =>
+  texto
+    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, tope)
+    .trim()
+
+/** Para comparar sin tildes ni mayúsculas. */
+export const llano = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+export const centrar = (texto: string, ancho: number) =>
+  (' '.repeat(Math.max(0, Math.floor((ancho - texto.length) / 2))) + texto).padEnd(ancho)
+
+/** Parte una fila en tramos normales y tenues. */
+export function tramos(fila: string, tenues: string): { texto: string; tenue: boolean }[] {
+  const partes: { texto: string; tenue: boolean }[] = []
+  for (const letra of fila) {
+    const tenue = tenues.includes(letra)
+    const ultima = partes.at(-1)
+    if (ultima && ultima.tenue === tenue) ultima.texto += letra
+    else partes.push({ texto: letra, tenue })
+  }
+  return partes
+}

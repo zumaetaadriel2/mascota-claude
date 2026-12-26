@@ -1,0 +1,6 @@
+{
+  "name": "mascota-ascii",
+  "description": "Mascotas ASCII con frases en español para Claude Code.",
+  "owner": { "name": "zumaetaadriel2" },
+  "plugins": [{ "name": "mascota-ascii", "source": "./" }]
+}

@@ -1,0 +1,64 @@
+{
+  "nombre": "Abracódigo",
+  "especie": "Mago",
+  "autor": "zumaetaadriel2",
+  "color": "#8a6fc0",
+  "cuadros": [
+    [
+      "     A    ",
+      "    /*\\   ",
+      "  _/___\\_ ",
+      "   |o o| *",
+      "   {{~}} |",
+      "   /{_}\\_|"
+    ],
+    [
+      "     A    ",
+      "    /*\\   ",
+      "  _/___\\_ ",
+      "   |- -| *",
+      "   {{~}} |",
+      "   /{_}\\_|"
+    ],
+    [
+      "     A    ",
+      "    /*\\   ",
+      "  _/___\\_ ",
+      "   |^ ^| +",
+      "   {{U}} |",
+      "   /{_}\\_|"
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Abracadabra! Apareció tu sesión.",
+      "Las estrellas dicen que hoy compila.",
+      "Traje la varita y un par de regex prohibidas."
+    ],
+    "trabajando": [
+      "Invocando espíritus de Stack Overflow…",
+      "El hechizo toma su tiempo, pues.",
+      "No mires el caldero: ahí van las dependencias."
+    ],
+    "fin": [
+      "¡Tachán! Nada por aquí, todo en producción.",
+      "El conjuro salió a la primera. Casi.",
+      "Magia. Bueno, y mucho código."
+    ],
+    "error": [
+      "Pronuncié mal el hechizo. Era con tilde.",
+      "Convertí tu función en sapo. Dame un momento.",
+      "Magia oscura detectada: alguien usó var."
+    ],
+    "noche": [
+      "Hasta la varita se quedó sin chispa.",
+      "El conjuro de la noche se llama «dormir».",
+      "A medianoche, el código se vuelve calabaza."
+    ],
+    "clic": [
+      "¡Cuidado, el sombrero tiene un conejo!",
+      "Concedido: un deseo sin bugs. Uno.",
+      "Me haces cosquillas en la barba mágica."
+    ]
+  }
+}

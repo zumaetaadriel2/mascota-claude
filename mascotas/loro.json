@@ -1,0 +1,64 @@
+{
+  "nombre": "Paco",
+  "especie": "Loro",
+  "autor": "zumaetaadriel2",
+  "color": "#3f9a57",
+  "cuadros": [
+    [
+      "    ,---.  ",
+      "   /  o  \\ ",
+      "  <__    | ",
+      "    \\ )) | ",
+      "    /_))_/ ",
+      "  ---\"-\"---"
+    ],
+    [
+      "    ,---.  ",
+      "   /  -  \\ ",
+      "  <__    | ",
+      "    \\ )) | ",
+      "    /_))_/ ",
+      "  ---\"-\"---"
+    ],
+    [
+      "    ,---.  ",
+      "   /  ^  \\ ",
+      "  <==    | ",
+      "    \\ )) | ",
+      "    /_))_/ ",
+      "  ---\"-\"---"
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Hola, hola! ¡Rrr! ¡Buenos días, código!",
+      "¡Llegó el jefe! ¡Llegó el jefe!",
+      "¡Paco quiere un commit!"
+    ],
+    "trabajando": [
+      "¡Compila, compila! ¡Rrr!",
+      "Repito todo, menos las contraseñas.",
+      "¡Está pensando! ¡Está pensando!"
+    ],
+    "fin": [
+      "¡Terminó, terminó! ¡Rrr!",
+      "¡Buen trabajo! ¡Buen trabajo! ¿Galleta?",
+      "¡Listo el loro! Digo, el pollo."
+    ],
+    "error": [
+      "¡Error, error! ¡Rrr! Perdón, me emocioné.",
+      "¡Undefined no es una función! ¡Rrr!",
+      "Yo solo repito lo que dice la consola."
+    ],
+    "noche": [
+      "Tápame la jaula, pues.",
+      "¡A dormir, a dormir! Rrr… zzz…",
+      "Ya no repito nada hasta mañana."
+    ],
+    "clic": [
+      "¡Paco bonito! ¡Paco bonito!",
+      "¡Cosquillas en las plumas! ¡Rrr!",
+      "¡Otra vez! ¡Otra vez! ¡Otra vez!"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "nombre": "Huacho",
+  "especie": "Perro salchicha",
+  "autor": "zumaetaadriel2",
+  "color": "#b5702c",
+  "cuadros": [
+    [
+      "  ___              ",
+      " (o  \\)__________, ",
+      "@__   ,          )~",
+      "   \\__|_______   | ",
+      "      UU      UU   "
+    ],
+    [
+      "  ___              ",
+      " (-  \\)__________, ",
+      "@__   ,          )~",
+      "   \\__|_______   | ",
+      "      UU      UU   "
+    ],
+    [
+      "  ___              ",
+      " (^  \\)__________, ",
+      "@__   ,          )/",
+      "   \\__|_______   | ",
+      "      UU      UU   "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "Ya llegó mi cabeza. El resto entra en un ratito.",
+      "Largo es el día… y yo también.",
+      "¡Presente! De punta a punta."
+    ],
+    "trabajando": [
+      "Voy por la mitad. De mi cuerpo, digo.",
+      "Función larga, perro largo. Todo bien.",
+      "Claude trabaja; yo me estiro."
+    ],
+    "fin": [
+      "¡Terminó! Aviso a mi cola en cinco segundos.",
+      "Corto y efectivo. Al revés que yo.",
+      "Listo. Merezco un pan con… mejor no digo."
+    ],
+    "error": [
+      "Ese error es más largo que yo.",
+      "Se trabó, como yo en las escaleras.",
+      "Me agaché a buscar el bug. No tardé nada."
+    ],
+    "noche": [
+      "Hora de enrollarse en la mantita.",
+      "Mis patitas ya marcaron tarjeta de salida.",
+      "Mañana seguimos, pues. Hay cuerpo para rato."
+    ],
+    "clic": [
+      "¡Rasca más al fondo! Falta metro y medio.",
+      "Eso lo sentí. La cola se entera luego.",
+      "¿Pancita? Está cerquita del piso, ah."
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "nombre": "Tuercas",
+  "especie": "Robot",
+  "autor": "zumaetaadriel2",
+  "color": "#5b8fb9",
+  "cuadros": [
+    [
+      "     !    ",
+      "  .--+--. ",
+      "  | o o | ",
+      " d|  _  |b",
+      "  '-----' ",
+      "   /_|_\\  "
+    ],
+    [
+      "     !    ",
+      "  .--+--. ",
+      "  | - - | ",
+      " d|  _  |b",
+      "  '-----' ",
+      "   /_|_\\  "
+    ],
+    [
+      "     *    ",
+      "  .--+--. ",
+      "  | ^ ^ | ",
+      " d|  U  |b",
+      "  '-----' ",
+      "   /_|_\\  "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "Bip. Humano detectado. Iniciando simpatía.",
+      "Sistemas listos. Aceite: suficiente.",
+      "Hola, mundo. Siempre quise decirlo."
+    ],
+    "trabajando": [
+      "Procesando… y fingiendo que entiendo.",
+      "Claude es mi primo, el que estudió.",
+      "Calculando chiste. 404: chiste no encontrado."
+    ],
+    "fin": [
+      "Tarea completa. Activando baile. Bip, bop.",
+      "Éxito: 100 %. Margen de orgullo: 200 %.",
+      "Resultado correcto. Emoción simulada: alegría."
+    ],
+    "error": [
+      "Bip… eso no estaba en mi manual.",
+      "¿Probaste apagarlo y prenderlo, pues?",
+      "Error detectado. No fui yo: tengo registros."
+    ],
+    "noche": [
+      "Batería humana baja. Conéctate a tu cama.",
+      "Entrando en modo ahorro de bromas.",
+      "Sueño con ovejas eléctricas. Son tranquilas."
+    ],
+    "clic": [
+      "Mimo recibido. Guardando en memoria.",
+      "Cosquillas en el puerto USB. Bip.",
+      "Nivel de cariño: desbordamiento de entero."
+    ]
+  }
+}

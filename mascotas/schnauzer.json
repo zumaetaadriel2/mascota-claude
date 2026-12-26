@@ -1,0 +1,83 @@
+{
+  "nombre": "Arghos",
+  "especie": "Schnauzer miniatura",
+  "autor": "zumaetaadriel2",
+  "tenues": "%{}",
+  "cuadros": [
+    [
+      ",-._____,-.",
+      "\\_/%% %%\\_/",
+      "  | o o |  ",
+      " {{{ @ }}} ",
+      "  {{{|}}}  ",
+      "  /|\"\"\"|\\  ",
+      " (_|___|_)~"
+    ],
+    [
+      ",-._____,-.",
+      "\\_/%% %%\\_/",
+      "  | - - |  ",
+      " {{{ @ }}} ",
+      "  {{{|}}}  ",
+      "  /|\"\"\"|\\  ",
+      " (_|___|_)~"
+    ],
+    [
+      ",-._____,-.",
+      "\\_/%% %%\\_/",
+      "  | ^ ^ |  ",
+      " {{{ @ }}} ",
+      "  {{{U}}}  ",
+      "  /|\"\"\"|\\  ",
+      " (_|___|_)/"
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Guau! Ya llegué. ¿Qué rompemos hoy?",
+      "Barba peinada, cejas listas. ¡A programar!",
+      "Arghos reportándose. ¿Hay galletas?",
+      "Olfateo un buen día para programar.",
+      "Me puse guapo para tu código."
+    ],
+    "trabajando": [
+      "Shhh… Claude está cavando un hueco en tu código.",
+      "Yo superviso. Con las cejas, nomás.",
+      "Tranqui, si se pierde lo rastreo por el olor.",
+      "Va avanzando. Yo cuido la puerta.",
+      "Esto huele a refactor.",
+      "Paciencia, pues. Hasta mi barba tarda en secar."
+    ],
+    "fin": [
+      "¡Listo el pollo! ¿Y mi galleta?",
+      "Quedó bravazo. Mira cómo muevo la colita.",
+      "Trabajo terminado. Aprobado por mis cejas.",
+      "¡Guau! Eso salió derechito.",
+      "Ya está, pues. ¿Paseo?",
+      "Lo revisé con la nariz: todo en orden."
+    ],
+    "error": [
+      "Qué palta… yo no fui, fue el gato.",
+      "Ese bug huele a punto y coma.",
+      "¡Grrr! Le ladro y se va.",
+      "Se cayó, pero con estilo.",
+      "Tranqui, lo desenterramos juntos.",
+      "Levanté una ceja. Algo salió mal."
+    ],
+    "noche": [
+      "Ya pues, a dormir. El bug no se va a ir.",
+      "Hasta mis cejas tienen sueño.",
+      "A esta hora solo programan los búhos y tú.",
+      "Guarda todo y vámonos a la camita.",
+      "Yo cuido la casa. Tú descansa, pues."
+    ],
+    "clic": [
+      "¡Ahí, ahí! Detrás de la oreja, pues.",
+      "Cuidado con la barba, recién la peiné.",
+      "Otra más y te doy la patita.",
+      "¿Eso era un mimo o un clic por error?",
+      "Mi colita dice que sí.",
+      "¡Guau! Sigue, que nadie está mirando."
+    ]
+  }
+}

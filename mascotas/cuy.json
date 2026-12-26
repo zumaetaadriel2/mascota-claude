@@ -1,0 +1,61 @@
+{
+  "nombre": "Don Cuy",
+  "especie": "Cuy",
+  "autor": "zumaetaadriel2",
+  "color": "#b8743a",
+  "cuadros": [
+    [
+      "    _______   ",
+      "  _(_)     \\  ",
+      " / o        \\ ",
+      "(@_          )",
+      "  \\_UU____UU/ "
+    ],
+    [
+      "    _______   ",
+      "  _(_)     \\  ",
+      " / -        \\ ",
+      "(@_          )",
+      "  \\_UU____UU/ "
+    ],
+    [
+      "    _______   ",
+      "  _(_)     \\  ",
+      " / ^        \\ ",
+      "(@w          )",
+      "  \\_UU____UU/ "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Cuy, cuy! Vengo como amigo, no como almuerzo.",
+      "Recién bajado de la sierra. ¡A trabajar!",
+      "¿Hay alfalfa en esta oficina?"
+    ],
+    "trabajando": [
+      "Yo mastico, Claude codifica.",
+      "Corro en círculos para dar energía.",
+      "Todo tranquilo por el corral."
+    ],
+    "fin": [
+      "¡Buenazo! Se ganó su alfalfa.",
+      "Terminado. Y sigo vivo: doble triunfo.",
+      "¡Cuy, cuy, cuy! Eso es aplauso."
+    ],
+    "error": [
+      "¡Escóndanse! Ah, era un error nomás.",
+      "Peor sería que prendan el horno.",
+      "Ese bug se metió a mi corral."
+    ],
+    "noche": [
+      "A dormir calientitos y amontonados.",
+      "La sierra enfría. Ponte tu chompa, pues.",
+      "Apaga la compu, no la cocina. O mejor sí, ambas."
+    ],
+    "clic": [
+      "Con cariño, pues, que soy chiquito.",
+      "¡Cuy! Eso significa «gracias».",
+      "Gordito, sí. Para comer, no."
+    ]
+  }
+}

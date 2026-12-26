@@ -1,0 +1,64 @@
+{
+  "nombre": "Canela",
+  "especie": "Labradora",
+  "autor": "zumaetaadriel2",
+  "color": "#c79a4b",
+  "cuadros": [
+    [
+      "   _____   ",
+      " /|     |\\ ",
+      "( | o o | )",
+      " \\|  @  |/ ",
+      "   \\_w_/   ",
+      "     U     "
+    ],
+    [
+      "   _____   ",
+      " /|     |\\ ",
+      "( | - - | )",
+      " \\|  @  |/ ",
+      "   \\_w_/   ",
+      "     U     "
+    ],
+    [
+      "   _____   ",
+      " /|     |\\ ",
+      "( | ^ ^ | )",
+      " \\|  @  |/ ",
+      "   \\_w_/   ",
+      "    \\U/    "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Hola, hola, hola! ¡Volviste!",
+      "¡Hoy va a ser el mejor día! Como ayer.",
+      "¿Código? ¡Me encanta el código! ¿Se come?"
+    ],
+    "trabajando": [
+      "¿Ya? ¿Ya? ¿Y ahora? ¿Ya?",
+      "Traje una pelota por si hay recreo.",
+      "Qué lindo trabaja Claude. Qué lindo todo."
+    ],
+    "fin": [
+      "¡Lo lograste! ¡Yo sabía, yo sabía!",
+      "¡Terminamos! ¡Lancen la pelota!",
+      "Eres mi programador favorito."
+    ],
+    "error": [
+      "No importa, igual te quiero.",
+      "¿Se rompió? Yo una vez rompí un sofá.",
+      "A la próxima sale. ¡Ánimo, pues!"
+    ],
+    "noche": [
+      "¿Dormimos juntos? Yo ocupo toda la cama.",
+      "Fue un día lindo. Mañana, otro.",
+      "Ya bosteza hasta mi cola."
+    ],
+    "clic": [
+      "¡Me tocaste! ¡El mejor momento de mi vida!",
+      "¡Otra vez, otra vez, otra vez!",
+      "Te doy la patita, la otra patita y el corazón."
+    ]
+  }
+}

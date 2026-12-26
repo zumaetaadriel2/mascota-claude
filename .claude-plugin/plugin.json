@@ -1,0 +1,11 @@
+{
+  "name": "mascota-ascii",
+  "version": "0.1.0",
+  "description": "Una mascota ASCII con globo de texto y frases graciosas en español, sin gastar tu plan.",
+  "author": { "name": "zumaetaadriel2" },
+  "homepage": "https://github.com/zumaetaadriel2/mascota-claude",
+  "repository": "https://github.com/zumaetaadriel2/mascota-claude",
+  "license": "MIT",
+  "keywords": ["mascota", "ascii", "español", "humor"],
+  "types": "./types/index.d.ts"
+}

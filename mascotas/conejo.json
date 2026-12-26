@@ -1,0 +1,64 @@
+{
+  "nombre": "Copito",
+  "especie": "Conejo",
+  "autor": "zumaetaadriel2",
+  "color": "#a99bb0",
+  "cuadros": [
+    [
+      "   _   _  ",
+      "  | | | | ",
+      "  | |_| | ",
+      " (  o o  )",
+      "  \\  Y  / ",
+      "   (___)o "
+    ],
+    [
+      "   _   _  ",
+      "  | | | | ",
+      "  | |_| | ",
+      " (  - -  )",
+      "  \\  Y  / ",
+      "   (___)o "
+    ],
+    [
+      "   _   _  ",
+      "  | | | | ",
+      "  | |_| | ",
+      " (  ^ ^  )",
+      "  \\  Y  / ",
+      "   (_U_)o "
+    ]
+  ],
+  "frases": {
+    "inicio": [
+      "¡Salté directo a tu sesión!",
+      "Con estas orejas escucho hasta los warnings.",
+      "¿Empezamos? Ya comí mi zanahoria."
+    ],
+    "trabajando": [
+      "Claude corre, yo salto. Buen equipo.",
+      "Oigo cómo piensa. Hace tic, tic.",
+      "Estoy cavando un túnel al resultado."
+    ],
+    "fin": [
+      "¡Hop! Terminado de un salto.",
+      "Salió rápido como liebre. Mi prima, por cierto.",
+      "Esto merece una zanahoria doble."
+    ],
+    "error": [
+      "Uy, caímos en la madriguera equivocada.",
+      "Bajé una oreja. Eso es mala señal.",
+      "Los bugs se multiplican. Y yo sé de eso."
+    ],
+    "noche": [
+      "A la madriguera, pues, que hace frío.",
+      "Mis orejas ya se doblaron de sueño.",
+      "Cuenta conejos: uno, dos, ocho, sesenta…"
+    ],
+    "clic": [
+      "¡Qué suave tu mouse!",
+      "Las orejas no… bueno, un poquito.",
+      "Muevo la nariz: eso es un gracias."
+    ]
+  }
+}

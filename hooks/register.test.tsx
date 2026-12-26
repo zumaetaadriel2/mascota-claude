@@ -1,0 +1,263 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import {
+  centrar,
+  elegirFrase,
+  esNoche,
+  limpiar,
+  momentoReal,
+  revisar,
+  tramos,
+} from './nucleo'
+
+const frases = (x: string) => ({
+  inicio: [`${x} inicio`],
+  trabajando: [`${x} trabajando`],
+  fin: [`${x} fin`],
+  error: [`${x} error`],
+  noche: [`${x} noche`],
+  clic: [`${x} clic`],
+})
+const ARGHOS = {
+  nombre: 'Arghos',
+  especie: 'Schnauzer miniatura',
+  tenues: '%',
+  cuadros: [['%o o%'], ['%- -%'], ['%^ ^%']],
+  frases: frases('arghos'),
+}
+const MICHI = {
+  nombre: 'Michi',
+  especie: 'Gato',
+  cuadros: [['=o.o='], ['=-.-=']],
+  frases: frases('michi'),
+}
+const MEDIODIA = new Date(2026, 0, 15, 12).getTime()
+const MEDIANOCHE = new Date(2026, 0, 15, 0).getTime()
+
+/** El mundo de mentira debajo del plugin: archivos, ajustes, reloj y comandos. */
+function mundo(on: On, opciones: { ahora?: number; ajustes?: object; rota?: boolean } = {}) {
+  const propias: Record<string, string> = opciones.rota ? { 'rota.json': '{ "nombre": "X" }' } : {}
+  const delPlugin: Record<string, string> = {
+    'schnauzer.json': JSON.stringify(ARGHOS),
+    'gato.json': JSON.stringify(MICHI),
+  }
+  // Windows entrega las rutas con barra invertida.
+  const partes = (ruta: string) => ruta.split(/[\\/]/)
+  const de = (ruta: string) => (partes(ruta).includes('casa') ? propias : delPlugin)
+
+  on('fs.list', (_, e) => ({
+    value: Object.keys(de(String(e.path))).map(name => ({
+      name,
+      kind: 'file' as const,
+      size: 1,
+      mtimeMs: 0,
+      isLink: false,
+    })),
+  }))
+  on('fs.read', (_, e) => ({ value: de(e.path)[partes(e.path).at(-1)!]! }))
+  on('command.register', () => ({ value: { command: 'mascota' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  mock.env(on, { USERPROFILE: '/casa' })
+  mock.store(on, opciones.ajustes ? { ajustes: opciones.ajustes } : {})
+  return mock.clock(on, { now: opciones.ahora ?? MEDIODIA })
+}
+
+const INICIO = { cwd: '/', surface: 'desktop', isInteractive: true } as const
+const AL_LADO = {
+  plugin: 'mascota-ascii',
+  component: 'BesidePrompt',
+  props: { maxColumns: 40, floatRows: 30, floatColumns: 100, isWorking: false, view: {} },
+} as const
+const comando = (args: string) =>
+  ({
+    command: 'mascota',
+    args,
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: true, columns: 120 },
+  }) as const
+const ORIGEN = { durationMs: 1, isAborted: false, turnId: 't1', answer: '' }
+
+for (const surface of ['desktop', 'terminal'] as const) {
+  test(`saluda, dibuja y borra el globo (${surface})`, async ($, on) => {
+    const reloj = mundo(on)
+    await $.session.start(INICIO)
+    const ui = await $.ui.mount({ ...AL_LADO, surface })
+
+    expect(await ui.find({ type: 'Text', text: 'arghos inicio' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'Arghos' })).toBeDefined()
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })).toBeDefined()
+
+    await reloj.advance(8_000)
+    expect(await ui.find({ type: 'Text', text: 'arghos inicio' })).toBe(undefined)
+    await ui.unmount()
+  })
+
+  test(`el clic saca corazones, frase y cuenta mimos (${surface})`, async ($, on) => {
+    mundo(on)
+    await $.session.start(INICIO)
+    const ui = await $.ui.mount({ ...AL_LADO, surface })
+
+    await ui.pointer({ type: 'down', x: 1, y: 1, button: 'left', in: 'mascota' })
+    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
+    await ui.advance(250)
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBeDefined()
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
+
+    await ui.advance(3_000)
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBe(undefined)
+    const r = await $.command.run(comando(''))
+    expect(r.text).toContain('1 mimo')
+    await ui.unmount()
+  })
+}
+
+test('parpadea, y no lo hace si se pidió menos movimiento', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const cerrados = () => ui.find({ in: 'mascota', type: 'Text', text: '%- -%' })
+
+  await ui.advance(4_000)
+  expect(await cerrados()).toBeDefined()
+  await ui.advance(250)
+  expect(await cerrados()).toBe(undefined)
+  await ui.setMotionReduced(true)
+  await ui.advance(3_750)
+  expect(await cerrados()).toBe(undefined)
+  await ui.unmount()
+})
+
+test('habla según el momento', async ($, on) => {
+  const reloj = mundo(on)
+  on('tool.call', () => ({ result: {}, isError: true }) as never)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const dice = (text: string) => ui.find({ type: 'Text', text })
+
+  await $.turn.start({ text: 'hola', turnId: 't1' })
+  await reloj.advance(20_000)
+  expect(await dice('arghos trabajando')).toBeDefined()
+
+  await $.tool.call({ tool: 'Bash', command: 'false' })
+  expect(await dice('arghos error')).toBeDefined()
+
+  await $.turn.complete({ ...ORIGEN, reason: 'answer' })
+  expect(await dice('arghos fin')).toBeDefined()
+
+  // Terminado el turno, ya no comenta sola.
+  await reloj.advance(300_000)
+  expect(await dice('arghos trabajando')).toBe(undefined)
+  await ui.unmount()
+})
+
+test('de noche saluda con sueño', async ($, on) => {
+  mundo(on, { ahora: MEDIANOCHE })
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: 'arghos noche' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('/mascota cambia, nombra, enseña, silencia y oculta', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const pedir = async (args: string) =>
+    (await $.command.run(comando(args))).text ?? ''
+
+  expect(await pedir('lista')).toContain('Michi (Gato)')
+  expect(await pedir('elegir michi')).toContain('Michi')
+  expect(await ui.find({ in: 'mascota', type: 'Text', text: '=o.o=' })).toBeDefined()
+
+  expect(await pedir('nombre Señor Bigotes')).toBe('Ahora se llama Señor Bigotes.')
+  expect(await ui.find({ type: 'Text', text: 'Señor Bigotes' })).toBeDefined()
+  expect(await pedir('nombre')).toBe('Ahora se llama Michi.')
+
+  expect(await pedir('frase fin ¡Bravazo!')).toContain('¡Bravazo!')
+  expect(await pedir('frases')).toBe('1. [fin] ¡Bravazo!')
+  expect(await pedir('borrar 1')).toContain('Borrada')
+  expect(await pedir('frase nada')).toContain('Escríbelo así')
+
+  await pedir('silenciar')
+  await pedir('acariciar')
+  expect(await ui.find({ type: 'Text', text: 'michi clic' })).toBe(undefined)
+  await pedir('ocultar')
+  expect(await ui.find({ type: 'Client' })).toBe(undefined)
+  await pedir('mostrar')
+  expect(await ui.find({ type: 'Client' })).toBeDefined()
+  expect(await pedir('dragon')).toContain('No entendí')
+  await ui.unmount()
+})
+
+test('recuerda la elección de otra sesión', async ($, on) => {
+  mundo(on, { ajustes: { id: 'gato', nombres: { gato: 'Pelusa' }, silenciada: true } })
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: 'Pelusa' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'michi inicio' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('una mascota mal hecha se explica y no rompe a las demás', async ($, on) => {
+  mundo(on, { rota: true })
+  await $.session.start(INICIO)
+  const { text } = await $.command.run(comando('recargar'))
+  expect(text).toContain('2 mascotas listas')
+  expect(text).toContain('rota.json: «especie» es obligatoria')
+})
+
+test('sin espacio al lado no se dibuja, y /mascota lo avisa', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const props = { ...AL_LADO.props, maxColumns: 2 }
+  const ui = await $.ui.mount({ ...AL_LADO, props, surface: 'desktop' })
+  expect(await ui.find({ type: 'Client' })).toBe(undefined)
+  expect((await $.command.run(comando(''))).text).toContain('ensancha')
+  await ui.unmount()
+})
+
+for (const surface of ['mobile', 'vscode'] as const) {
+  test(`va en la franja con un botón (${surface})`, async ($, on) => {
+    mundo(on)
+    await $.session.start(INICIO)
+    const ui = await $.ui.mount({
+      plugin: 'mascota-ascii',
+      component: 'AbovePrompt',
+      surface,
+      props: {
+        hasSurvey: false,
+        isCollapsed: false,
+        isWorking: false,
+        maxRows: 20,
+        bodyColumns: 60,
+        scroll: { offset: 0, bodyRows: 20 },
+        view: {},
+      },
+    })
+    expect(await ui.find({ type: 'Text', text: '%o o%' })).toBeDefined()
+    await ui.press({ key: 'mimo' })
+    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('núcleo: reglas puras', () => {
+  expect(revisar('schnauzer', ARGHOS)).toEqual([])
+  expect(revisar('Mi Perro', ARGHOS)).toHaveLength(1)
+  expect(revisar('x', { ...ARGHOS, cuadros: [['ab'], ['abc']] })[0]).toContain('mide 3')
+  expect(revisar('x', { ...ARGHOS, cuadros: [['ñ'], ['a']] })[0]).toContain('ASCII')
+  expect([21, 22, 0, 5, 6].map(esNoche)).toEqual([false, true, true, true, false])
+  expect(momentoReal('fin', 23, 0.4)).toBe('noche')
+  expect(momentoReal('error', 23, 0)).toBe('error')
+  expect(elegirFrase([{ fin: ['a', 'b'] }], 'fin', 'a', 0)).toBe('b')
+  expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
+  expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
+  expect(centrar('v', 5)).toBe('  v  ')
+  expect(tramos('%%a', '%')).toEqual([
+    { texto: '%%', tenue: true },
+    { texto: 'a', tenue: false },
+  ])
+})
