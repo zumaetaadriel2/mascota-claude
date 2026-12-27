@@ -1,7 +1,7 @@
 // El globo. Aparece solo donde no hay nada debajo: nunca se encima al texto.
 import type { ClientModule } from 'claude-code'
 
-import { ROCE } from './nucleo'
+import { estorbos } from './nucleo'
 
 type Props = {
   lineas: string[]
@@ -18,7 +18,7 @@ const Globo: ClientModule<Props, Estado> = ({ lineas, punta }, surface) => {
   const { Box, Text } = surface.elements
   const estado = surface.state ?? { visible: false }
   // Las zonas ya vienen recortadas al globo: si hay una, es que taparía algo.
-  const estorba = () => surface.beneath.some(z => z.columns > ROCE && z.rows > ROCE)
+  const estorba = () => estorbos(surface.beneath, surface.columns, surface.rows).length > 0
 
   if (surface.state === undefined) {
     surface.setState(estado)

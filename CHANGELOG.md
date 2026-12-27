@@ -13,13 +13,15 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ### Changed
 
-- Cada toque saca corazones, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
+- Sale un corazón por cada toque y sube flotando, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
 - Los mimos seguidos se guardan juntos, en una sola escritura.
 
 ### Fixed
 
 - La mascota ya no desaparece cuando el chat es angosto: se para encima del mensaje.
 - El globo ya no sale encima del texto: aparece solo si su sitio está libre.
+- La mascota también esquiva cosas delgadas, como las barras de color de la lista de cambios.
+- Los corazones ya no salen encima del texto.
 
 ## [0.1.0] - 2026-12-26
 

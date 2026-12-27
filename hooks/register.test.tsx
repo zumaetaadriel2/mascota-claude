@@ -2,7 +2,6 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import {
-  centrar,
   cuantoSeAgacha,
   elegirFrase,
   esNoche,
@@ -10,6 +9,7 @@ import {
   momentoReal,
   partir,
   revisar,
+  sitios,
   tramos,
 } from './nucleo'
 
@@ -162,27 +162,29 @@ test('salta cuando cambia el espacio, y no si se pidió menos movimiento', async
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
   const angosto = { ...AL_LADO.props, maxColumns: 2, floatColumns: 80 }
-  // El aire de arriba baja de 2 a 0 en lo más alto del salto.
-  const aire = async () =>
-    ((await ui.find({ in: 'mascota', type: 'Box' }))?.props as { paddingTop?: number }).paddingTop
+  // Las filas libres sobre la cabeza bajan de 3 a 1 en lo más alto del salto.
+  const aire = async () => {
+    const caja = await ui.find({ in: 'mascota', type: 'Box' })
+    return (caja?.children?.length ?? 0) - 1
+  }
 
   await ui.advance(1_000)
-  expect(await aire()).toBe(2)
+  expect(await aire()).toBe(3)
   await ui.redraw(angosto)
   await ui.advance(100)
-  expect(await aire()).toBe(0)
+  expect(await aire()).toBe(1)
   await ui.advance(1_000)
-  expect(await aire()).toBe(2)
+  expect(await aire()).toBe(3)
 
   // Un cambio chiquito no lo asusta.
   await ui.redraw({ ...angosto, floatColumns: 82 })
   await ui.advance(100)
-  expect(await aire()).toBe(2)
+  expect(await aire()).toBe(3)
 
   await ui.setMotionReduced(true)
   await ui.redraw({ ...angosto, floatColumns: 100 })
   await ui.advance(100)
-  expect(await aire()).toBe(2)
+  expect(await aire()).toBe(3)
   await ui.unmount()
 })
 
@@ -236,6 +238,40 @@ for (const maxColumns of [2, 40]) {
     await ui.unmount()
   })
 }
+
+test('sale un corazón por toque, suben y no se enciman al texto', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  // En esta mascota angosta cabe un corazón por fila.
+  const filas = async () => (await ui.findAll({ in: 'mascota', type: 'Text', text: /<3/ })).length
+  const tocar = async (veces: number) => {
+    for (let i = 0; i < veces; i += 1) {
+      await ui.pointer({ type: 'down', x: 1, y: 3, button: 'left', in: 'mascota' })
+    }
+  }
+  await ui.resize({ columns: 5, rows: 4, in: 'mascota' })
+  await ui.advance(1_000)
+  await tocar(1)
+  await ui.advance(600)
+  expect(await filas()).toBe(1)
+  await ui.advance(200)
+  expect(await filas()).toBe(0)
+
+  await tocar(2)
+  await ui.advance(600)
+  expect(await filas()).toBe(2)
+  await ui.advance(1_000)
+  await tocar(3)
+  await ui.advance(600)
+  expect(await filas()).toBe(3)
+
+  const texto = { x: 0, y: 0, columns: 5, rows: 3, kind: 'conversation' } as const
+  await ui.setBeneath([texto], { in: 'mascota' })
+  expect(await filas()).toBe(0)
+  expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
+  await ui.unmount()
+})
 
 test('parpadea, y no lo hace si se pidió menos movimiento', async ($, on) => {
   mundo(on)
@@ -388,9 +424,18 @@ test('núcleo: reglas puras', () => {
   expect(cuantoSeAgacha(perro, [linea(5)])).toBe(4) // no alcanza ni para asomarse
   expect(cuantoSeAgacha(perro, [linea(3, 3)])).toBe(0) // al costado, no encima
   expect(cuantoSeAgacha(perro, [{ x: 0, y: 5, columns: 1, rows: 1 }])).toBe(0) // hueco del dibujo
+  // Una barrita delgada cuenta a cualquier altura, y también entre los ojos.
+  for (const y of [3.1, 3.35, 3.6, 3.7]) {
+    expect(cuantoSeAgacha(perro, [{ x: 0, y, columns: 3, rows: 0.28 }])).toBe(1)
+  }
+  expect(cuantoSeAgacha(perro, [{ x: 1, y: 3.4, columns: 1, rows: 0.28 }])).toBe(1)
+  // El roce de algo de afuera, pegado al borde, no.
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: 6.8, columns: 3, rows: 0.2 }])).toBe(0)
   expect(partir('hola qué tal', 8)).toEqual(['hola qué', 'tal'])
   expect(partir('abcdefg hi', 3)).toEqual(['abc', 'def', 'g', 'hi'])
-  expect(centrar('v', 5)).toBe('  v  ')
+  expect(sitios(0, 0, 11)).toEqual([])
+  expect(sitios(9, 0, 11)).toEqual([0, 4, 8])
+  expect([0, 1, 2, 3, 4].map(n => sitios(1, n, 11))).toEqual([[4], [6], [8], [2], [0]])
   expect(tramos('%%a', '%')).toEqual([
     { texto: '%%', tenue: true },
     { texto: 'a', tenue: false },
