@@ -7,7 +7,6 @@ type Props = {
   cuadros: string[][]
   color?: string
   tenues: string
-  habla: boolean
   mimos: number
   /** Al costado del mensaje o parada encima. */
   lugar: 'lado' | 'encima'
@@ -120,7 +119,7 @@ const Mascota: ClientModule<Props, Estado> = (props, surface) => {
   const dibujo = props.cuadros[estado.cuadro] ?? normal
   const filas = dibujo.slice(0, Math.max(0, dibujo.length - estado.baja))
   const ancho = normal[0]?.length ?? 0
-  const arriba = estado.fiesta > 0 ? '<3 <3' : props.habla ? 'v' : ''
+  const arriba = estado.fiesta > 0 ? '<3 <3' : ''
   const altura = estado.salto === null ? 0 : (SALTO[estado.salto] ?? 0)
   if (filas.length === 0) return <Box />
 

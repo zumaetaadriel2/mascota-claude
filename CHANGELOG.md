@@ -19,6 +19,7 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 ### Fixed
 
 - La mascota ya no desaparece cuando el chat es angosto: se para encima del mensaje.
+- El globo ya no sale encima del texto: aparece solo si su sitio está libre.
 
 ## [0.1.0] - 2026-12-26
 

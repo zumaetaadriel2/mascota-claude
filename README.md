@@ -91,7 +91,7 @@ Tu elección, los nombres, las frases y los mimos se guardan entre sesiones.
 - **Solo se asoma o desapareció:** se agachó para no tapar lo que hay en pantalla. Vuelve sola cuando haya sitio.
 - **Veo dos mascotas:** la otra es la de Claude Code. Escribe `/buddy` y elige *no buddy* para quitarla.
 - **No parpadea ni salta:** pediste menos movimiento en tu sistema. El parpadeo también se detiene si la ventana no está activa.
-- **No habla:** usa `/mascota hablar`.
+- **No habla:** usa `/mascota hablar`. El globo tampoco sale mientras haya texto en su sitio: baja hasta el final de la conversación.
 - **Mi mascota no aparece en la lista:** usa `/mascota recargar` para ver qué corregir.
 
 ## Privacidad
@@ -113,6 +113,7 @@ node scripts/validar.mjs
 | `mascotas/` | Una mascota por archivo |
 | `hooks/register.tsx` | Momentos, ajustes, dibujo y `/mascota` |
 | `hooks/mascota.tsx` | Animación y clic |
+| `hooks/globo.tsx` | El globo, que solo sale donde hay sitio |
 | `hooks/nucleo.ts` | Reglas puras: revisión, noche y elección de frases |
 | `skills/crear-mascota/` | La skill que ayuda a crear mascotas |
 | `scripts/` | Revisión de mascotas y generación de la galería |
