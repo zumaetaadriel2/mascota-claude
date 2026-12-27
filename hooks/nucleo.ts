@@ -129,6 +129,9 @@ export function momentoReal(momento: Momento, hora: number, azar: number): Momen
   return momento === 'fin' && azar < 0.5 ? 'noche' : momento
 }
 
+/** Cuántos toques aguanta antes de decir algo: de 4 a 7. */
+export const toquesParaHablar = (azar: number) => 4 + Math.floor(azar * 4)
+
 /** Una frase del momento, distinta de la anterior si hay de dónde elegir. */
 export function elegirFrase(
   fuentes: readonly Frases[],

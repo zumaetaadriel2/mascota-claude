@@ -8,6 +8,7 @@ import {
   limpiar,
   momentoReal,
   revisar,
+  toquesParaHablar,
   tramos,
 } from './nucleo'
 
@@ -95,21 +96,49 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await ui.unmount()
   })
 
-  test(`el clic saca corazones, frase y cuenta mimos (${surface})`, async ($, on) => {
-    mundo(on)
+  test(`cada clic saca corazones, pero habla solo tras varios (${surface})`, async ($, on) => {
+    const escritos: unknown[] = []
+    on('store.set', { key: 'ajustes' }, (_, e, next) => {
+      escritos.push(e.value)
+      return next(e)
+    })
+    const reloj = mundo(on)
     await $.session.start(INICIO)
     const ui = await $.ui.mount({ ...AL_LADO, surface })
 
-    await ui.pointer({ type: 'down', x: 1, y: 1, button: 'left', in: 'mascota' })
-    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
+    const tocar = () =>
+      ui.pointer({ type: 'down', x: 1, y: 1, button: 'left', in: 'mascota' })
+    await tocar()
     await ui.advance(250)
     expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBeDefined()
     expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
 
     await ui.advance(3_000)
     expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBe(undefined)
-    const r = await $.command.run(comando(''))
-    expect(r.text).toContain('1 mimo')
+    expect((await $.command.run(comando(''))).text).toContain('1 mimo')
+
+    await tocar()
+    await tocar()
+    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBe(undefined)
+    for (let i = 0; i < 4; i += 1) await tocar()
+    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
+
+    // Los siete toques llegan al disco en una sola escritura.
+    await reloj.advance(1_000)
+    expect(escritos.map(a => (a as { mimos: number }).mimos)).toEqual([7])
+    expect((await $.command.run(comando(''))).text).toContain('7 mimos')
+    await ui.unmount()
+  })
+
+  test(`con el chat angosto se para encima del mensaje (${surface})`, async ($, on) => {
+    mundo(on)
+    await $.session.start(INICIO)
+    const props = { ...AL_LADO.props, maxColumns: 2 }
+    const ui = await $.ui.mount({ ...AL_LADO, props, surface })
+    expect(await ui.findAll({ type: 'Client' })).toHaveLength(1)
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'arghos inicio' })).toBeDefined()
+    expect((await $.command.run(comando(''))).text).not.toContain('ensancha')
     await ui.unmount()
   })
 }
@@ -209,10 +238,10 @@ test('una mascota mal hecha se explica y no rompe a las demás', async ($, on) =
   expect(text).toContain('rota.json: «especie» es obligatoria')
 })
 
-test('sin espacio al lado no se dibuja, y /mascota lo avisa', async ($, on) => {
+test('con el chat muy angosto no se dibuja, y /mascota lo avisa', async ($, on) => {
   mundo(on)
   await $.session.start(INICIO)
-  const props = { ...AL_LADO.props, maxColumns: 2 }
+  const props = { ...AL_LADO.props, maxColumns: 2, floatColumns: 50 }
   const ui = await $.ui.mount({ ...AL_LADO, props, surface: 'desktop' })
   expect(await ui.find({ type: 'Client' })).toBe(undefined)
   expect((await $.command.run(comando(''))).text).toContain('ensancha')
@@ -238,7 +267,7 @@ for (const surface of ['mobile', 'vscode'] as const) {
       },
     })
     expect(await ui.find({ type: 'Text', text: '%o o%' })).toBeDefined()
-    await ui.press({ key: 'mimo' })
+    for (let i = 0; i < 7; i += 1) await ui.press({ key: 'mimo' })
     expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
     await ui.unmount()
   })
@@ -254,6 +283,7 @@ test('núcleo: reglas puras', () => {
   expect(momentoReal('error', 23, 0)).toBe('error')
   expect(elegirFrase([{ fin: ['a', 'b'] }], 'fin', 'a', 0)).toBe('b')
   expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
+  expect([0, 0.5, 0.999].map(toquesParaHablar)).toEqual([4, 6, 7])
   expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
   expect(centrar('v', 5)).toBe('  v  ')
   expect(tramos('%%a', '%')).toEqual([
