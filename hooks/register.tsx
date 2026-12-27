@@ -10,6 +10,7 @@ import {
   limpiar,
   llano,
   momentoReal,
+  partir,
   revisar,
 } from './nucleo'
 import type { Frases, Grupo, Mascota, Momento } from './nucleo'
@@ -443,7 +444,6 @@ export const register: Register = on => {
     if (noCabe) return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
-    const conGlobo = v.frase !== null && !v.agachada
     const dibujo = (
       <Client
         key="mascota"
@@ -454,12 +454,27 @@ export const register: Register = on => {
           cuadros: v.cuadros,
           ...(v.color !== undefined && { color: v.color }),
           tenues: v.tenues,
-          // La punta del globo solo va cuando el globo está encima.
-          habla: conGlobo && cabeAlLado,
           mimos: v.mimos,
           lugar: cabeAlLado ? 'lado' : 'encima',
           columnas: e.props.floatColumns,
         }}
+      />
+    )
+
+    // Al costado, el globo no pasa del margen. Encima, va más ancho para ser más bajo.
+    const anchoMaximo = cabeAlLado
+      ? Math.max(16, Math.min(34, e.props.maxColumns))
+      : Math.min(46, e.props.floatColumns - anchoDibujo - 4)
+    // El borde y el relleno ocupan cuatro columnas y dos filas.
+    const lineas = v.frase === null || v.agachada ? [] : partir(v.frase, anchoMaximo - 4)
+    const anchoGlobo = Math.max(ancho, ...lineas.map(l => l.length + 4))
+    const globo = lineas.length > 0 && (
+      <Client
+        key="globo"
+        module="./globo.tsx"
+        width={anchoGlobo}
+        height={lineas.length + (cabeAlLado ? 3 : 2)}
+        props={{ lineas, punta: cabeAlLado ? anchoGlobo - Math.ceil(ancho / 2) : null }}
       />
     )
 
@@ -469,18 +484,12 @@ export const register: Register = on => {
       return (
         <Box width={0} height={1}>
           <Box position="absolute" anchor="above" right={0} gap={1} alignItems="flex-end">
-            {conGlobo && (
-              <Box borderStyle="round" paddingX={1} width={30}>
-                <Text>{v.frase}</Text>
-              </Box>
-            )}
+            {globo}
             {dibujo}
           </Box>
         </Box>
       )
     }
-
-    const anchoGlobo = Math.min(e.props.floatColumns, Math.max(20, Math.min(30, e.props.maxColumns)))
 
     // La celda reserva el ancho; todo lo demás flota hacia arriba desde su base.
     return (
@@ -496,17 +505,10 @@ export const register: Register = on => {
           {dibujo}
           <Text dimColor>{v.nombre}</Text>
         </Box>
-        {/* El globo va aparte, pegado a la cabeza: usa el aire del salto. */}
-        {conGlobo && (
-          <Box
-            position="absolute"
-            bottom={altoDibujo + 1}
-            right={0}
-            borderStyle="round"
-            paddingX={1}
-            width={anchoGlobo}
-          >
-            <Text>{v.frase}</Text>
+        {/* El globo va aparte: su punta cae en la fila de corazones, sobre la cabeza. */}
+        {globo && (
+          <Box position="absolute" bottom={altoDibujo} right={0}>
+            {globo}
           </Box>
         )}
       </Box>

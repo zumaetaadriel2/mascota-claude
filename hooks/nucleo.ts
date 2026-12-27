@@ -164,7 +164,7 @@ export const AIRE = 2
 /** Asomar menos filas que esto no se entiende: mejor se esconde entera. */
 const MINIMO_ASOMADA = 2
 /** Un roce menor que esto, en celdas, no cuenta como tapar. */
-const ROCE = 0.3
+export const ROCE = 0.3
 
 type Zona = { x: number; y: number; columns: number; rows: number }
 
@@ -189,6 +189,25 @@ export function cuantoSeAgacha(filas: readonly string[], ocupado: readonly Zona[
     if (libre) return baja
   }
   return filas.length
+}
+
+/** Parte un texto en líneas de hasta `ancho` letras, sin cortar palabras si se puede. */
+export function partir(texto: string, ancho: number): string[] {
+  const lineas: string[] = []
+  let linea = ''
+  for (let palabra of texto.split(' ')) {
+    if (linea !== '' && linea.length + 1 + palabra.length <= ancho) {
+      linea += ` ${palabra}`
+      continue
+    }
+    if (linea !== '') lineas.push(linea)
+    while (palabra.length > ancho) {
+      lineas.push(palabra.slice(0, ancho))
+      palabra = palabra.slice(ancho)
+    }
+    linea = palabra
+  }
+  return linea === '' ? lineas : [...lineas, linea]
 }
 
 export const centrar = (texto: string, ancho: number) =>
