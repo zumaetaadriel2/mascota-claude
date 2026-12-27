@@ -7,7 +7,7 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ### Changed
 
-- Cada toque saca corazones, pero la mascota habla solo cada 4 a 7 toques.
+- Cada toque saca corazones, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
 - Los mimos seguidos se guardan juntos, en una sola escritura.
 
 ### Fixed

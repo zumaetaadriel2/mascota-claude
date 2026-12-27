@@ -20,7 +20,7 @@ programas. Por defecto te acompaña **Arghos**, un schnauzer miniatura.
 ```
 
 - **11 mascotas:** schnauzer, salchicha, pug, chihuahua, labradora, gato, conejo, loro, cuy, robot y mago. Míralas en la [galería](docs/galeria.md).
-- **Reacciona al clic:** saca corazones, hace un gesto y cuenta tus mimos. Cada 4 a 7 toques, además te dice algo.
+- **Reacciona al clic:** saca corazones, hace un gesto y cuenta tus mimos. Si le das 3 o más toques seguidos, te dice algo cuando paras.
 - **Habla según el momento:** al empezar, mientras Claude trabaja, al terminar, con los errores y de noche.
 - **No gasta tu plan:** las frases salen de archivos locales, sin llamar al modelo y sin internet.
 - **Puedes crear la tuya** con un solo archivo JSON.

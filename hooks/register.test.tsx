@@ -8,7 +8,6 @@ import {
   limpiar,
   momentoReal,
   revisar,
-  toquesParaHablar,
   tramos,
 } from './nucleo'
 
@@ -96,7 +95,7 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await ui.unmount()
   })
 
-  test(`cada clic saca corazones, pero habla solo tras varios (${surface})`, async ($, on) => {
+  test(`cada clic saca corazones y habla al terminar los toques (${surface})`, async ($, on) => {
     const escritos: unknown[] = []
     on('store.set', { key: 'ajustes' }, (_, e, next) => {
       escritos.push(e.value)
@@ -117,16 +116,23 @@ for (const surface of ['desktop', 'terminal'] as const) {
     expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBe(undefined)
     expect((await $.command.run(comando(''))).text).toContain('1 mimo')
 
-    await tocar()
-    await tocar()
-    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBe(undefined)
-    for (let i = 0; i < 4; i += 1) await tocar()
-    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
-
-    // Los siete toques llegan al disco en una sola escritura.
+    // Un toque suelto no lo hace hablar.
+    const dice = () => ui.find({ type: 'Text', text: 'arghos clic' })
     await reloj.advance(1_000)
-    expect(escritos.map(a => (a as { mimos: number }).mimos)).toEqual([7])
-    expect((await $.command.run(comando(''))).text).toContain('7 mimos')
+    expect(await dice()).toBe(undefined)
+
+    // Mientras lo sigan tocando, tampoco; habla recién al parar.
+    for (let i = 0; i < 8; i += 1) {
+      await tocar()
+      await reloj.advance(900)
+      expect(await dice()).toBe(undefined)
+    }
+    await reloj.advance(100)
+    expect(await dice()).toBeDefined()
+
+    // Cada racha llega al disco en una sola escritura.
+    expect(escritos.map(a => (a as { mimos: number }).mimos)).toEqual([1, 9])
+    expect((await $.command.run(comando(''))).text).toContain('9 mimos')
     await ui.unmount()
   })
 
@@ -250,7 +256,7 @@ test('con el chat muy angosto no se dibuja, y /mascota lo avisa', async ($, on) 
 
 for (const surface of ['mobile', 'vscode'] as const) {
   test(`va en la franja con un botón (${surface})`, async ($, on) => {
-    mundo(on)
+    const reloj = mundo(on)
     await $.session.start(INICIO)
     const ui = await $.ui.mount({
       plugin: 'mascota-ascii',
@@ -267,7 +273,8 @@ for (const surface of ['mobile', 'vscode'] as const) {
       },
     })
     expect(await ui.find({ type: 'Text', text: '%o o%' })).toBeDefined()
-    for (let i = 0; i < 7; i += 1) await ui.press({ key: 'mimo' })
+    for (let i = 0; i < 3; i += 1) await ui.press({ key: 'mimo' })
+    await reloj.advance(1_000)
     expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
     await ui.unmount()
   })
@@ -283,7 +290,6 @@ test('núcleo: reglas puras', () => {
   expect(momentoReal('error', 23, 0)).toBe('error')
   expect(elegirFrase([{ fin: ['a', 'b'] }], 'fin', 'a', 0)).toBe('b')
   expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
-  expect([0, 0.5, 0.999].map(toquesParaHablar)).toEqual([4, 6, 7])
   expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
   expect(centrar('v', 5)).toBe('  v  ')
   expect(tramos('%%a', '%')).toEqual([

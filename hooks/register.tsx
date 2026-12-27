@@ -10,7 +10,6 @@ import {
   llano,
   momentoReal,
   revisar,
-  toquesParaHablar,
 } from './nucleo'
 import type { Frases, Grupo, Mascota, Momento } from './nucleo'
 
@@ -19,7 +18,9 @@ const GLOBO_MS = 8_000
 const PRIMER_COMENTARIO_MS = 20_000
 const ENTRE_COMENTARIOS_MS = 120_000
 const ENTRE_ERRORES_MS = 20_000
-const GUARDAR_MIMOS_MS = 1_000
+/** Sin toques durante este tiempo, se da por terminada la racha. */
+const PAUSA_MIMOS_MS = 1_000
+const TOQUES_PARA_HABLAR = 3
 const MAX_FRASES_PROPIAS = 50
 /** Con un chat más angosto que esto, la mascota taparía la conversación. */
 const MIN_COLUMNAS_CHAT = 60
@@ -54,8 +55,8 @@ let anterior: string | null = null
 let ultimoError = -ENTRE_ERRORES_MS
 let mimosSesion = 0
 let mimosSinGuardar = 0
-let toquesQueFaltan = toquesParaHablar(Math.random())
-let guardado: Cancelable | undefined
+let racha = 0
+let pausa: Cancelable | undefined
 let borrado: Cancelable | undefined
 let comentario: Cancelable | undefined
 let noCabe = false
@@ -164,23 +165,23 @@ async function hablar($: EngineInterface, momento: Momento) {
   borrado = $.clock.after(GLOBO_MS, () => ponerFrase($, null))
 }
 
-/** Cada toque saca corazones; la frase llega solo después de varios. */
+/** Cada toque saca corazones; la frase espera a que la persona termine. */
 async function mimar($: EngineInterface) {
   mimosSesion += 1
   mimosSinGuardar += 1
-  toquesQueFaltan -= 1
-  const leTocaHablar = toquesQueFaltan <= 0
-  if (leTocaHablar) toquesQueFaltan = toquesParaHablar(Math.random())
-
-  // Muchos toques seguidos se guardan juntos, en una sola escritura.
-  guardado?.cancel()
-  guardado = $.clock.after(GUARDAR_MIMOS_MS, () => guardarMimos($))
+  racha += 1
+  pausa?.cancel()
+  pausa = $.clock.after(PAUSA_MIMOS_MS, () => terminarMimos($))
 
   await update($, vista, v => (v === null ? null : { ...v, mimos: mimosSesion }))
-  if (leTocaHablar) await hablar($, 'clic')
 }
 
-async function guardarMimos($: EngineInterface) {
+/** Al parar: dice algo si fueron varios toques y los guarda en una sola escritura. */
+async function terminarMimos($: EngineInterface) {
+  const fueronVarios = racha >= TOQUES_PARA_HABLAR
+  racha = 0
+  if (fueronVarios) await hablar($, 'clic')
+
   const cuantos = mimosSinGuardar
   await guardar($, a => ({ ...a, mimos: a.mimos + cuantos }))
   mimosSinGuardar -= cuantos
