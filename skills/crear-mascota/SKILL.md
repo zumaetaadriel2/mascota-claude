@@ -42,7 +42,7 @@ Mínimo 3 por momento, de hasta 90 caracteres, con la voz del personaje:
 | `fin` | al terminar un turno |
 | `error` | cuando falla una herramienta |
 | `noche` | de 10 p. m. a 6 a. m. |
-| `clic` | al hacerle clic |
+| `clic` | al parar, tras 3 o más clics seguidos |
 | `cualquiera` | opcional: en todo momento |
 
 Humor corto y amable, en el español de la persona. Nada de insultos, política ni burlas a grupos.

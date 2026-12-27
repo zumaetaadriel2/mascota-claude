@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Vista } from '../types'
 import {
+  AIRE,
   GRUPOS,
   LIMITES,
   elegirFrase,
@@ -18,9 +19,14 @@ const GLOBO_MS = 8_000
 const PRIMER_COMENTARIO_MS = 20_000
 const ENTRE_COMENTARIOS_MS = 120_000
 const ENTRE_ERRORES_MS = 20_000
+/** Sin toques durante este tiempo, se da por terminada la racha. */
+const PAUSA_MIMOS_MS = 1_000
+const TOQUES_PARA_HABLAR = 3
 const MAX_FRASES_PROPIAS = 50
+/** Con un chat más angosto que esto, la mascota taparía la conversación. */
+const MIN_COLUMNAS_CHAT = 60
 
-const vista = atom({ plugin: 'mascota-ascii', key: 'vista' } as const, null, { shape: 'vista-1' })
+const vista = atom({ plugin: 'mascota-ascii', key: 'vista' } as const, null, { shape: 'vista-2' })
 
 /** Lo que se recuerda entre sesiones. */
 type Ajustes = {
@@ -49,13 +55,20 @@ let ajustes = AJUSTES_INICIALES
 let anterior: string | null = null
 let ultimoError = -ENTRE_ERRORES_MS
 let mimosSesion = 0
+let mimosSinGuardar = 0
+let racha = 0
+let pausa: Cancelable | undefined
 let borrado: Cancelable | undefined
 let comentario: Cancelable | undefined
 let noCabe = false
+let agachada = false
 
 const actual = (): Mascota | undefined => mascotas.get(ajustes.id) ?? mascotas.get(POR_DEFECTO)
 const nombreDe = (m: Mascota) => ajustes.nombres[m.id] ?? m.nombre
-const contarMimos = () => (ajustes.mimos === 1 ? '1 mimo' : `${ajustes.mimos} mimos`)
+const contarMimos = () => {
+  const total = ajustes.mimos + mimosSinGuardar
+  return total === 1 ? '1 mimo' : `${total} mimos`
+}
 
 // ---------- archivos y ajustes ----------
 
@@ -127,6 +140,7 @@ async function mostrar($: EngineInterface) {
           oculta: ajustes.oculta,
           frase: antes?.id === m.id && !ajustes.silenciada ? antes.frase : null,
           mimos: mimosSesion,
+          agachada,
         },
   )
 }
@@ -154,11 +168,26 @@ async function hablar($: EngineInterface, momento: Momento) {
   borrado = $.clock.after(GLOBO_MS, () => ponerFrase($, null))
 }
 
+/** Cada toque saca corazones; la frase espera a que la persona termine. */
 async function mimar($: EngineInterface) {
   mimosSesion += 1
+  mimosSinGuardar += 1
+  racha += 1
+  pausa?.cancel()
+  pausa = $.clock.after(PAUSA_MIMOS_MS, () => terminarMimos($))
+
   await update($, vista, v => (v === null ? null : { ...v, mimos: mimosSesion }))
-  await hablar($, 'clic')
-  await guardar($, a => ({ ...a, mimos: a.mimos + 1 }))
+}
+
+/** Al parar: dice algo si fueron varios toques y los guarda en una sola escritura. */
+async function terminarMimos($: EngineInterface) {
+  const fueronVarios = racha >= TOQUES_PARA_HABLAR
+  racha = 0
+  if (fueronVarios) await hablar($, 'clic')
+
+  const cuantos = mimosSinGuardar
+  await guardar($, a => ({ ...a, mimos: a.mimos + cuantos }))
+  mimosSinGuardar -= cuantos
 }
 
 function comentarLuego($: EngineInterface, ms: number) {
@@ -225,8 +254,10 @@ async function responder($: EngineInterface, args: string): Promise<string> {
       return [
         `${nombreDe(m!)} · ${m!.especie} · ${estado} · ${contarMimos()}`,
         ...(noCabe && !ajustes.oculta
-          ? ['No la ves porque no hay espacio junto al mensaje: ensancha la ventana.']
-          : []),
+          ? ['No la ves porque el chat está muy angosto: ensancha la ventana o achica el panel de al lado.']
+          : agachada && !ajustes.oculta
+            ? ['Está agachada para no tapar lo que hay en pantalla. Vuelve sola cuando haya sitio.']
+            : []),
         '',
         AYUDA,
       ].join('\n')
@@ -383,7 +414,14 @@ export const register: Register = on => {
   })
 
   on('ui.message', async ($, e, next) => {
-    if (e.element === 'mascota') await mimar($)
+    if (e.element === 'mascota') {
+      const aviso = e.data as { mimo?: unknown; agachada?: unknown } | null
+      if (agachada !== (aviso?.agachada === true)) {
+        agachada = !agachada
+        await update($, vista, v => (v === null ? null : { ...v, agachada }))
+      }
+      if (aviso?.mimo === true) await mimar($)
+    }
     return next(e)
   })
 
@@ -394,39 +432,83 @@ export const register: Register = on => {
     if (e.surface === 'mobile' || e.surface === 'vscode') return next(e)
     if (v === null || v.oculta) return next(e)
 
-    const ancho = Math.max(v.cuadros[0]?.[0]?.length ?? 0, v.nombre.length)
-    noCabe = e.props.maxColumns < ancho
+    const anchoDibujo = v.cuadros[0]?.[0]?.length ?? 0
+    // Una fila más que el dibujo: la de los corazones.
+    const altoDibujo = (v.cuadros[0]?.length ?? 0) + 1
+    const ancho = Math.max(anchoDibujo, v.nombre.length)
+    const cabeAlLado = e.props.maxColumns >= ancho
+    noCabe =
+      !cabeAlLado &&
+      (e.props.floatColumns < MIN_COLUMNAS_CHAT || e.props.floatRows < altoDibujo)
     if (noCabe) return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
+    const conGlobo = v.frase !== null && !v.agachada
+    const dibujo = (
+      <Client
+        key="mascota"
+        module="./mascota.tsx"
+        width={anchoDibujo}
+        height={altoDibujo + AIRE}
+        props={{
+          cuadros: v.cuadros,
+          ...(v.color !== undefined && { color: v.color }),
+          tenues: v.tenues,
+          // La punta del globo solo va cuando el globo está encima.
+          habla: conGlobo && cabeAlLado,
+          mimos: v.mimos,
+          lugar: cabeAlLado ? 'lado' : 'encima',
+          columnas: e.props.floatColumns,
+        }}
+      />
+    )
+
+    // Chat angosto: se para encima del mensaje, a la derecha, con el globo al costado
+    // y sin nombre, para tapar lo menos posible. La celda no ocupa ancho.
+    if (!cabeAlLado) {
+      return (
+        <Box width={0} height={1}>
+          <Box position="absolute" anchor="above" right={0} gap={1} alignItems="flex-end">
+            {conGlobo && (
+              <Box borderStyle="round" paddingX={1} width={30}>
+                <Text>{v.frase}</Text>
+              </Box>
+            )}
+            {dibujo}
+          </Box>
+        </Box>
+      )
+    }
+
     const anchoGlobo = Math.min(e.props.floatColumns, Math.max(20, Math.min(30, e.props.maxColumns)))
 
     // La celda reserva el ancho; todo lo demás flota hacia arriba desde su base.
     return (
       <Box width={ancho} height={1}>
-        <Box position="absolute" bottom={0} right={0} flexDirection="column" alignItems="flex-end">
-          {v.frase !== null && (
-            <Box borderStyle="round" paddingX={1} width={anchoGlobo}>
-              <Text>{v.frase}</Text>
-            </Box>
-          )}
-          <Box width={ancho} flexDirection="column" alignItems="center">
-            <Client
-              key="mascota"
-              module="./mascota.tsx"
-              width={v.cuadros[0]?.[0]?.length ?? 0}
-              height={(v.cuadros[0]?.length ?? 0) + 1}
-              props={{
-                cuadros: v.cuadros,
-                ...(v.color !== undefined && { color: v.color }),
-                tenues: v.tenues,
-                habla: v.frase !== null,
-                mimos: v.mimos,
-              }}
-            />
-            <Text dimColor>{v.nombre}</Text>
-          </Box>
+        <Box
+          position="absolute"
+          bottom={0}
+          right={0}
+          width={ancho}
+          flexDirection="column"
+          alignItems="center"
+        >
+          {dibujo}
+          <Text dimColor>{v.nombre}</Text>
         </Box>
+        {/* El globo va aparte, pegado a la cabeza: usa el aire del salto. */}
+        {conGlobo && (
+          <Box
+            position="absolute"
+            bottom={altoDibujo + 1}
+            right={0}
+            borderStyle="round"
+            paddingX={1}
+            width={anchoGlobo}
+          >
+            <Text>{v.frase}</Text>
+          </Box>
+        )}
       </Box>
     )
   })

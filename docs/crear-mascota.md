@@ -31,7 +31,7 @@ nombre de archivo que una mascota incluida, gana la tuya.
 | `tenues` | no | Caracteres que se pintan más claros. En Arghos, `%{}`: cejas y barba. |
 | `autor` | no | Tu usuario de GitHub. |
 
-Momentos: `inicio`, `trabajando`, `fin`, `error`, `noche` (10 p. m. a 6 a. m.) y `clic`.
+Momentos: `inicio`, `trabajando`, `fin`, `error`, `noche` (10 p. m. a 6 a. m.) y `clic` (al parar, tras 3 o más toques seguidos).
 También puedes agregar `cualquiera`, con frases que sirven en todo momento.
 
 ## Reglas del dibujo

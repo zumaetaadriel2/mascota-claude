@@ -3,6 +3,23 @@
 Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Salta al aparecer y cuando cambia el ancho del chat, por ejemplo al abrir la terminal.
+- Se agacha, o se esconde del todo, si taparía el texto o la interfaz, y vuelve cuando hay sitio.
+- Un gesto de vez en cuando, además del parpadeo.
+
+### Changed
+
+- Cada toque saca corazones, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
+- Los mimos seguidos se guardan juntos, en una sola escritura.
+
+### Fixed
+
+- La mascota ya no desaparece cuando el chat es angosto: se para encima del mensaje.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
@@ -14,4 +31,5 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - Carpeta personal `~/.claude/mascotas` para mascotas propias.
 - Skill `crear-mascota`, guía manual, galería y revisor de mascotas.
 
+[Unreleased]: https://github.com/zumaetaadriel2/mascota-claude/compare/v0.1.0...develop
 [0.1.0]: https://github.com/zumaetaadriel2/mascota-claude/releases/tag/v0.1.0

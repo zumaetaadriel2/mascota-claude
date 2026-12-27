@@ -159,6 +159,38 @@ export const llano = (texto: string) =>
     .toLowerCase()
     .trim()
 
+/** Filas libres sobre los corazones: el sitio para saltar. */
+export const AIRE = 2
+/** Asomar menos filas que esto no se entiende: mejor se esconde entera. */
+const MINIMO_ASOMADA = 2
+/** Un roce menor que esto, en celdas, no cuenta como tapar. */
+const ROCE = 0.3
+
+type Zona = { x: number; y: number; columns: number; rows: number }
+
+/**
+ * Cuántas filas debe bajar el dibujo para no encimarse con nada: 0 si está libre,
+ * todas si no hay sitio. Al bajar asoma solo la parte de arriba.
+ */
+export function cuantoSeAgacha(filas: readonly string[], ocupado: readonly Zona[]): number {
+  const choca = (x: number, y: number) =>
+    ocupado.some(
+      z =>
+        Math.min(x + 1, z.x + z.columns) - Math.max(x, z.x) > ROCE &&
+        Math.min(y + 1, z.y + z.rows) - Math.max(y, z.y) > ROCE,
+    )
+  // El dibujo empieza debajo del aire y de la fila de corazones.
+  const piso = AIRE + 1
+
+  for (let baja = 0; baja === 0 || filas.length - baja >= MINIMO_ASOMADA; baja += 1) {
+    const libre = filas
+      .slice(0, filas.length - baja)
+      .every((fila, i) => [...fila].every((c, x) => c === ' ' || !choca(x, piso + baja + i)))
+    if (libre) return baja
+  }
+  return filas.length
+}
+
 export const centrar = (texto: string, ancho: number) =>
   (' '.repeat(Math.max(0, Math.floor((ancho - texto.length) / 2))) + texto).padEnd(ancho)
 

@@ -20,7 +20,8 @@ programas. Por defecto te acompaña **Arghos**, un schnauzer miniatura.
 ```
 
 - **11 mascotas:** schnauzer, salchicha, pug, chihuahua, labradora, gato, conejo, loro, cuy, robot y mago. Míralas en la [galería](docs/galeria.md).
-- **Reacciona al clic:** saca corazones, hace un gesto, te dice algo y cuenta tus mimos.
+- **Reacciona al clic:** saca corazones, hace un gesto y cuenta tus mimos. Si le das 3 o más toques seguidos, te dice algo cuando paras.
+- **Se mueve sola:** salta cuando abres o achicas un panel, y se agacha si taparía el texto. Vuelve cuando hay sitio.
 - **Habla según el momento:** al empezar, mientras Claude trabaja, al terminar, con los errores y de noche.
 - **No gasta tu plan:** las frases salen de archivos locales, sin llamar al modelo y sin internet.
 - **Puedes crear la tuya** con un solo archivo JSON.
@@ -80,14 +81,16 @@ Tu elección, los nombres, las frases y los mimos se guardan entre sesiones.
 
 | Lugar | Cómo se ve |
 | --- | --- |
-| App de escritorio, pestaña Code | Junto al mensaje, animada y con clic |
-| Terminal en pantalla completa | Junto al mensaje, animada y con clic |
+| App de escritorio, pestaña Code | Animada y con clic: junto al mensaje o, si el chat es angosto, encima |
+| Terminal en pantalla completa | Igual que en la app |
 | Terminal clásica, VS Code y celular | En una franja sobre el mensaje, sin animación, con el botón **Acariciar** |
 
 ## Problemas comunes
 
-- **No la veo:** ensancha la ventana. Si no cabe junto al mensaje, no se dibuja, y `/mascota` te lo avisa.
-- **No parpadea:** se queda quieta si la ventana no está activa o si pediste menos movimiento en tu sistema.
+- **No la veo:** ensancha el chat o achica el panel de al lado. Con menos de 60 columnas se esconde para no tapar la conversación, y `/mascota` te lo avisa.
+- **Solo se asoma o desapareció:** se agachó para no tapar lo que hay en pantalla. Vuelve sola cuando haya sitio.
+- **Veo dos mascotas:** la otra es la de Claude Code. Escribe `/buddy` y elige *no buddy* para quitarla.
+- **No parpadea ni salta:** pediste menos movimiento en tu sistema. El parpadeo también se detiene si la ventana no está activa.
 - **No habla:** usa `/mascota hablar`.
 - **Mi mascota no aparece en la lista:** usa `/mascota recargar` para ver qué corregir.
 
