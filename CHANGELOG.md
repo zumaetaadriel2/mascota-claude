@@ -5,6 +5,12 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Salta al aparecer y cuando cambia el ancho del chat, por ejemplo al abrir la terminal.
+- Se agacha, o se esconde del todo, si taparía el texto o la interfaz, y vuelve cuando hay sitio.
+- Un gesto de vez en cuando, además del parpadeo.
+
 ### Changed
 
 - Cada toque saca corazones, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.

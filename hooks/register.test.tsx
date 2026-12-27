@@ -3,6 +3,7 @@ import type { On } from 'claude-code'
 
 import {
   centrar,
+  cuantoSeAgacha,
   elegirFrase,
   esNoche,
   limpiar,
@@ -149,6 +150,59 @@ for (const surface of ['desktop', 'terminal'] as const) {
   })
 }
 
+test('salta cuando cambia el espacio, y no si se pidió menos movimiento', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const angosto = { ...AL_LADO.props, maxColumns: 2, floatColumns: 80 }
+  // El aire de arriba baja de 2 a 0 en lo más alto del salto.
+  const aire = async () =>
+    ((await ui.find({ in: 'mascota', type: 'Box' }))?.props as { paddingTop?: number }).paddingTop
+
+  await ui.advance(1_000)
+  expect(await aire()).toBe(2)
+  await ui.redraw(angosto)
+  await ui.advance(100)
+  expect(await aire()).toBe(0)
+  await ui.advance(1_000)
+  expect(await aire()).toBe(2)
+
+  // Un cambio chiquito no lo asusta.
+  await ui.redraw({ ...angosto, floatColumns: 82 })
+  await ui.advance(100)
+  expect(await aire()).toBe(2)
+
+  await ui.setMotionReduced(true)
+  await ui.redraw({ ...angosto, floatColumns: 100 })
+  await ui.advance(100)
+  expect(await aire()).toBe(2)
+  await ui.unmount()
+})
+
+test('se esconde si taparía algo y vuelve cuando hay sitio', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const dibujo = () => ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })
+  const globo = () => ui.find({ type: 'Text', text: 'arghos inicio' })
+  await ui.resize({ columns: 5, rows: 4, in: 'mascota' })
+  expect(await globo()).toBeDefined()
+
+  await ui.setBeneath([{ x: 0, y: 3, columns: 5, rows: 1, kind: 'conversation' }])
+  await ui.advance(500)
+  expect(await dibujo()).toBe(undefined)
+  expect(await globo()).toBe(undefined)
+  expect((await $.command.run(comando(''))).text).toContain('agachada')
+
+  await ui.setBeneath([])
+  await ui.advance(500)
+  expect(await dibujo()).toBe(undefined)
+  await ui.advance(1_000)
+  expect(await dibujo()).toBeDefined()
+  expect((await $.command.run(comando(''))).text).not.toContain('agachada')
+  await ui.unmount()
+})
+
 test('parpadea, y no lo hace si se pidió menos movimiento', async ($, on) => {
   mundo(on)
   await $.session.start(INICIO)
@@ -291,6 +345,15 @@ test('núcleo: reglas puras', () => {
   expect(elegirFrase([{ fin: ['a', 'b'] }], 'fin', 'a', 0)).toBe('b')
   expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
   expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
+  const perro = ['^ ^', 'o o', ' w ', 'U U']
+  const linea = (y: number, x = 0) => ({ x, y, columns: 3, rows: 1 })
+  expect(cuantoSeAgacha(perro, [])).toBe(0)
+  expect(cuantoSeAgacha(perro, [linea(2)])).toBe(0) // solo toca el aire
+  expect(cuantoSeAgacha(perro, [linea(3)])).toBe(1)
+  expect(cuantoSeAgacha(perro, [linea(4)])).toBe(2)
+  expect(cuantoSeAgacha(perro, [linea(5)])).toBe(4) // no alcanza ni para asomarse
+  expect(cuantoSeAgacha(perro, [linea(3, 3)])).toBe(0) // al costado, no encima
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: 5, columns: 1, rows: 1 }])).toBe(0) // hueco del dibujo
   expect(centrar('v', 5)).toBe('  v  ')
   expect(tramos('%%a', '%')).toEqual([
     { texto: '%%', tenue: true },
