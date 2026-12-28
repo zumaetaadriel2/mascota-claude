@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import {
+  AIRE,
   cuantoSeAgacha,
   elegirFrase,
   esNoche,
@@ -126,13 +127,13 @@ for (const surface of ['desktop', 'terminal'] as const) {
 
     // Un toque suelto no lo hace hablar.
     const dice = () => dicho(ui, 'arghos clic')
-    await reloj.advance(1_000)
+    await reloj.advance(1_200)
     expect(await dice()).toBe(undefined)
 
     // Mientras lo sigan tocando, tampoco; habla recién al parar.
     for (let i = 0; i < 8; i += 1) {
       await tocar()
-      await reloj.advance(900)
+      await reloj.advance(1_100)
       expect(await dice()).toBe(undefined)
     }
     await reloj.advance(100)
@@ -162,29 +163,29 @@ test('salta cuando cambia el espacio, y no si se pidió menos movimiento', async
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
   const angosto = { ...AL_LADO.props, maxColumns: 2, floatColumns: 80 }
-  // Las filas libres sobre la cabeza bajan de 3 a 1 en lo más alto del salto.
+  // Las filas libres sobre la cabeza bajan dos en lo más alto del salto.
   const aire = async () => {
     const caja = await ui.find({ in: 'mascota', type: 'Box' })
     return (caja?.children?.length ?? 0) - 1
   }
 
   await ui.advance(1_000)
-  expect(await aire()).toBe(3)
+  expect(await aire()).toBe(AIRE + 1)
   await ui.redraw(angosto)
   await ui.advance(100)
-  expect(await aire()).toBe(1)
+  expect(await aire()).toBe(AIRE - 1)
   await ui.advance(1_000)
-  expect(await aire()).toBe(3)
+  expect(await aire()).toBe(AIRE + 1)
 
   // Un cambio chiquito no lo asusta.
   await ui.redraw({ ...angosto, floatColumns: 82 })
   await ui.advance(100)
-  expect(await aire()).toBe(3)
+  expect(await aire()).toBe(AIRE + 1)
 
   await ui.setMotionReduced(true)
   await ui.redraw({ ...angosto, floatColumns: 100 })
   await ui.advance(100)
-  expect(await aire()).toBe(3)
+  expect(await aire()).toBe(AIRE + 1)
   await ui.unmount()
 })
 
@@ -194,10 +195,10 @@ test('se esconde si taparía algo y vuelve cuando hay sitio', async ($, on) => {
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
   const dibujo = () => ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })
   const globo = () => dicho(ui, 'arghos inicio')
-  await ui.resize({ columns: 5, rows: 4, in: 'mascota' })
+  await ui.resize({ columns: 5, rows: AIRE + 2, in: 'mascota' })
   expect(await globo()).toBeDefined()
 
-  const texto = { x: 0, y: 3, columns: 5, rows: 1, kind: 'conversation' } as const
+  const texto = { x: 0, y: AIRE + 1, columns: 5, rows: 1, kind: 'conversation' } as const
   await ui.setBeneath([texto], { in: 'mascota' })
   await ui.advance(500)
   expect(await dibujo()).toBe(undefined)
@@ -239,7 +240,7 @@ for (const maxColumns of [2, 40]) {
   })
 }
 
-test('sale un corazón por toque, suben y no se enciman al texto', async ($, on) => {
+test('salen dos corazones por toque, suben y no se enciman al texto', async ($, on) => {
   mundo(on)
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
@@ -250,26 +251,43 @@ test('sale un corazón por toque, suben y no se enciman al texto', async ($, on)
       await ui.pointer({ type: 'down', x: 1, y: 3, button: 'left', in: 'mascota' })
     }
   }
-  await ui.resize({ columns: 5, rows: 4, in: 'mascota' })
+  await ui.resize({ columns: 5, rows: AIRE + 2, in: 'mascota' })
   await ui.advance(1_000)
   await tocar(1)
-  await ui.advance(600)
-  expect(await filas()).toBe(1)
-  await ui.advance(200)
+  await ui.advance(1_000)
+  expect(await filas()).toBe(2)
+  await ui.advance(400)
   expect(await filas()).toBe(0)
 
   await tocar(2)
-  await ui.advance(600)
-  expect(await filas()).toBe(2)
   await ui.advance(1_000)
-  await tocar(3)
-  await ui.advance(600)
-  expect(await filas()).toBe(3)
+  expect(await filas()).toBe(4)
 
-  const texto = { x: 0, y: 0, columns: 5, rows: 3, kind: 'conversation' } as const
+  const texto = { x: 0, y: 0, columns: 5, rows: AIRE + 1, kind: 'conversation' } as const
   await ui.setBeneath([texto], { in: 'mascota' })
   expect(await filas()).toBe(0)
   expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('tocarla cierra el globo, para que no se cruce con los corazones', async ($, on) => {
+  const reloj = mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const corazones = () => ui.find({ in: 'mascota', type: 'Text', text: /<3/ })
+  expect(await dicho(ui, 'arghos inicio')).toBeDefined()
+
+  for (let i = 0; i < 6; i += 1) {
+    await ui.pointer({ type: 'down', x: 1, y: 5, button: 'left', in: 'mascota' })
+  }
+  await ui.advance(400)
+  expect(await dicho(ui, 'arghos inicio')).toBe(undefined)
+  expect(await corazones()).toBeDefined()
+
+  // Al parar vuelve el globo, y los corazones que quedaban le dejan el sitio.
+  await reloj.advance(1_200)
+  expect(await dicho(ui, 'arghos clic')).toBeDefined()
+  expect(await corazones()).toBe(undefined)
   await ui.unmount()
 })
 
@@ -398,7 +416,7 @@ for (const surface of ['mobile', 'vscode'] as const) {
     })
     expect(await ui.find({ type: 'Text', text: '%o o%' })).toBeDefined()
     for (let i = 0; i < 3; i += 1) await ui.press({ key: 'mimo' })
-    await reloj.advance(1_000)
+    await reloj.advance(1_200)
     expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
     await ui.unmount()
   })
@@ -416,21 +434,22 @@ test('núcleo: reglas puras', () => {
   expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
   expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
   const perro = ['^ ^', 'o o', ' w ', 'U U']
-  const linea = (y: number, x = 0) => ({ x, y, columns: 3, rows: 1 })
+  const piso = AIRE + 1 // donde empieza el dibujo
+  const linea = (y: number, x = 0) => ({ x, y: piso + y, columns: 3, rows: 1 })
   expect(cuantoSeAgacha(perro, [])).toBe(0)
-  expect(cuantoSeAgacha(perro, [linea(2)])).toBe(0) // solo toca el aire
-  expect(cuantoSeAgacha(perro, [linea(3)])).toBe(1)
-  expect(cuantoSeAgacha(perro, [linea(4)])).toBe(2)
-  expect(cuantoSeAgacha(perro, [linea(5)])).toBe(4) // no alcanza ni para asomarse
-  expect(cuantoSeAgacha(perro, [linea(3, 3)])).toBe(0) // al costado, no encima
-  expect(cuantoSeAgacha(perro, [{ x: 0, y: 5, columns: 1, rows: 1 }])).toBe(0) // hueco del dibujo
+  expect(cuantoSeAgacha(perro, [linea(-1)])).toBe(0) // solo toca el aire
+  expect(cuantoSeAgacha(perro, [linea(0)])).toBe(1)
+  expect(cuantoSeAgacha(perro, [linea(1)])).toBe(2)
+  expect(cuantoSeAgacha(perro, [linea(2)])).toBe(4) // no alcanza ni para asomarse
+  expect(cuantoSeAgacha(perro, [linea(0, 3)])).toBe(0) // al costado, no encima
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: piso + 2, columns: 1, rows: 1 }])).toBe(0) // hueco del dibujo
   // Una barrita delgada cuenta a cualquier altura, y también entre los ojos.
-  for (const y of [3.1, 3.35, 3.6, 3.7]) {
+  for (const y of [piso + 0.1, piso + 0.35, piso + 0.6, piso + 0.7]) {
     expect(cuantoSeAgacha(perro, [{ x: 0, y, columns: 3, rows: 0.28 }])).toBe(1)
   }
-  expect(cuantoSeAgacha(perro, [{ x: 1, y: 3.4, columns: 1, rows: 0.28 }])).toBe(1)
+  expect(cuantoSeAgacha(perro, [{ x: 1, y: piso + 0.4, columns: 1, rows: 0.28 }])).toBe(1)
   // El roce de algo de afuera, pegado al borde, no.
-  expect(cuantoSeAgacha(perro, [{ x: 0, y: 6.8, columns: 3, rows: 0.2 }])).toBe(0)
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: piso + 3.8, columns: 3, rows: 0.2 }])).toBe(0)
   expect(partir('hola qué tal', 8)).toEqual(['hola qué', 'tal'])
   expect(partir('abcdefg hi', 3)).toEqual(['abc', 'def', 'g', 'hi'])
   expect(sitios(0, 0, 11)).toEqual([])

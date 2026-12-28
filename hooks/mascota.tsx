@@ -8,6 +8,8 @@ type Props = {
   color?: string
   tenues: string
   mimos: number
+  /** Con el globo encima de la cabeza, los corazones no se dibujan: se cruzarían. */
+  globoEncima: boolean
   /** Al costado del mensaje o parada encima. */
   lugar: 'lado' | 'encima'
   /** Columnas del chat: si cambian de golpe, salta. */
@@ -18,7 +20,7 @@ type Estado = {
   fiesta: number
   /** Corazones que van subiendo: las columnas de cada fila, de arriba abajo. */
   lluvia: number[][]
-  /** Toques que aún no sacan su corazón. */
+  /** Corazones que aún no salen. */
   pendientes: number
   salidos: number
   /** Paso del salto en curso; null si está en el piso. */
@@ -37,6 +39,7 @@ const CICLO = 120 // 12 s: tres parpadeos y un gesto
 const TICS_DE_FIESTA = 20
 const TICS_POR_FILA = 2
 const SIN_LLUVIA: number[][] = Array.from({ length: AIRE + 1 }, () => [])
+const CORAZONES_POR_TOQUE = 2
 const ROSADO = '#d9536f'
 /** Altura de cada paso, en filas: un brinco y un rebote. */
 const SALTO = [1, 2, 2, 1, 0, 1, 0]
@@ -73,7 +76,7 @@ const Mascota: ClientModule<Props, Estado> = (props, surface) => {
       tic = (tic + 1) % CICLO
 
       const fiesta = Math.max(0, antes.fiesta - 1)
-      // Un corazón por toque: los que no entran en una fila salen en la siguiente.
+      // Los corazones que no entran en una fila salen en la siguiente.
       let { lluvia, pendientes, salidos } = antes
       const hayLluvia = lluvia.some(fila => fila.length > 0)
       if (surface.isMotionReduced) {
@@ -145,7 +148,8 @@ const Mascota: ClientModule<Props, Estado> = (props, surface) => {
           cuadro: 2,
           fiesta: TICS_DE_FIESTA,
           mimos: props.mimos,
-          pendientes: estado.pendientes + Math.max(0, props.mimos - estado.mimos),
+          pendientes: 
+            estado.pendientes + CORAZONES_POR_TOQUE * Math.max(0, props.mimos - estado.mimos),
         }),
         ...(movida && {
           salto: surface.isMotionReduced ? null : (estado.salto ?? 0),
@@ -168,7 +172,7 @@ const Mascota: ClientModule<Props, Estado> = (props, surface) => {
   const zonas = estorbos(surface.beneath, ancho, AIRE + 1 + normal.length)
   const subiendo = estado.lluvia.slice(altura).map((columnas, i) =>
     columnas
-      .filter(x => !pisada(zonas, estado.baja + i, x, x + 2))
+      .filter(x => !props.globoEncima && !pisada(zonas, estado.baja + i, x, x + 2))
       .reduce((fila, x) => `${fila.padEnd(x)}<3`, '')
       .padEnd(ancho),
   )

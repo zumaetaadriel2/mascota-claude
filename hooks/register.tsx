@@ -21,7 +21,7 @@ const PRIMER_COMENTARIO_MS = 20_000
 const ENTRE_COMENTARIOS_MS = 120_000
 const ENTRE_ERRORES_MS = 20_000
 /** Sin toques durante este tiempo, se da por terminada la racha. */
-const PAUSA_MIMOS_MS = 1_000
+const PAUSA_MIMOS_MS = 1_200
 const TOQUES_PARA_HABLAR = 3
 const MAX_FRASES_PROPIAS = 50
 /** Con un chat más angosto que esto, la mascota taparía la conversación. */
@@ -177,7 +177,9 @@ async function mimar($: EngineInterface) {
   pausa?.cancel()
   pausa = $.clock.after(PAUSA_MIMOS_MS, () => terminarMimos($))
 
-  await update($, vista, v => (v === null ? null : { ...v, mimos: mimosSesion }))
+  // Tocarla cierra el globo: deja el sitio a los corazones.
+  borrado?.cancel()
+  await update($, vista, v => (v === null ? null : { ...v, mimos: mimosSesion, frase: null }))
 }
 
 /** Al parar: dice algo si fueron varios toques y los guarda en una sola escritura. */
@@ -444,6 +446,13 @@ export const register: Register = on => {
     if (noCabe) return next(e)
 
     const { Box, Client, Text } = $.ui.resolve(e)
+    // Al costado, el globo no pasa del margen. Encima, va más ancho para ser más bajo.
+    const anchoMaximo = cabeAlLado
+      ? Math.max(16, Math.min(34, e.props.maxColumns))
+      : Math.min(46, e.props.floatColumns - anchoDibujo - 4)
+    // El borde y el relleno ocupan cuatro columnas y dos filas.
+    const lineas = v.frase === null || v.agachada ? [] : partir(v.frase, anchoMaximo - 4)
+    const anchoGlobo = Math.max(ancho, ...lineas.map(l => l.length + 4))
     const dibujo = (
       <Client
         key="mascota"
@@ -455,19 +464,13 @@ export const register: Register = on => {
           ...(v.color !== undefined && { color: v.color }),
           tenues: v.tenues,
           mimos: v.mimos,
+          globoEncima: cabeAlLado && lineas.length > 0,
           lugar: cabeAlLado ? 'lado' : 'encima',
           columnas: e.props.floatColumns,
         }}
       />
     )
 
-    // Al costado, el globo no pasa del margen. Encima, va más ancho para ser más bajo.
-    const anchoMaximo = cabeAlLado
-      ? Math.max(16, Math.min(34, e.props.maxColumns))
-      : Math.min(46, e.props.floatColumns - anchoDibujo - 4)
-    // El borde y el relleno ocupan cuatro columnas y dos filas.
-    const lineas = v.frase === null || v.agachada ? [] : partir(v.frase, anchoMaximo - 4)
-    const anchoGlobo = Math.max(ancho, ...lineas.map(l => l.length + 4))
     const globo = lineas.length > 0 && (
       <Client
         key="globo"

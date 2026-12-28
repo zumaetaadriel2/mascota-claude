@@ -159,8 +159,8 @@ export const llano = (texto: string) =>
     .toLowerCase()
     .trim()
 
-/** Filas libres sobre los corazones: el sitio para saltar. */
-export const AIRE = 2
+/** Filas libres sobre la primera de corazones: el sitio para que suban y para saltar. */
+export const AIRE = 4
 /** Asomar menos filas que esto no se entiende: mejor se esconde entera. */
 const MINIMO_ASOMADA = 2
 /** Un roce menor que esto, en celdas, no cuenta como tapar. */

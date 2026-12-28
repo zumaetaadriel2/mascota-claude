@@ -13,7 +13,8 @@ Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ### Changed
 
-- Sale un corazón por cada toque y sube flotando, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
+- Salen dos corazones por cada toque y suben flotando, pero la mascota habla solo cuando paras, tras 3 o más toques seguidos.
+- Tocar la mascota cierra el globo que tenga abierto.
 - Los mimos seguidos se guardan juntos, en una sola escritura.
 
 ### Fixed
