@@ -2,12 +2,15 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import {
-  centrar,
+  AIRE,
+  cuantoSeAgacha,
   elegirFrase,
   esNoche,
   limpiar,
   momentoReal,
+  partir,
   revisar,
+  sitios,
   tramos,
 } from './nucleo'
 
@@ -78,6 +81,12 @@ const comando = (args: string) =>
     origin: { kind: 'composer' },
     presentation: { isFullscreen: true, columns: 120 },
   }) as const
+/** Lo que dice el globo, que espera un momento antes de aparecer. */
+async function dicho(ui: { advance: (ms: number) => Promise<void>; find: Function }, text: string) {
+  await ui.advance(300)
+  if (!(await ui.find({ type: 'Client', key: 'globo' }))) return undefined
+  return ui.find({ type: 'Text', text, in: 'globo' })
+}
 const ORIGEN = { durationMs: 1, isAborted: false, turnId: 't1', answer: '' }
 
 for (const surface of ['desktop', 'terminal'] as const) {
@@ -86,33 +95,201 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await $.session.start(INICIO)
     const ui = await $.ui.mount({ ...AL_LADO, surface })
 
-    expect(await ui.find({ type: 'Text', text: 'arghos inicio' })).toBeDefined()
+    expect(await dicho(ui, 'arghos inicio')).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'Arghos' })).toBeDefined()
     expect(await ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })).toBeDefined()
 
     await reloj.advance(8_000)
-    expect(await ui.find({ type: 'Text', text: 'arghos inicio' })).toBe(undefined)
+    expect(await dicho(ui, 'arghos inicio')).toBe(undefined)
     await ui.unmount()
   })
 
-  test(`el clic saca corazones, frase y cuenta mimos (${surface})`, async ($, on) => {
-    mundo(on)
+  test(`cada clic saca corazones y habla al terminar los toques (${surface})`, async ($, on) => {
+    const escritos: unknown[] = []
+    on('store.set', { key: 'ajustes' }, (_, e, next) => {
+      escritos.push(e.value)
+      return next(e)
+    })
+    const reloj = mundo(on)
     await $.session.start(INICIO)
     const ui = await $.ui.mount({ ...AL_LADO, surface })
 
-    await ui.pointer({ type: 'down', x: 1, y: 1, button: 'left', in: 'mascota' })
-    expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
+    const tocar = () =>
+      ui.pointer({ type: 'down', x: 1, y: 1, button: 'left', in: 'mascota' })
+    await tocar()
     await ui.advance(250)
     expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBeDefined()
     expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
 
     await ui.advance(3_000)
     expect(await ui.find({ in: 'mascota', type: 'Text', text: /<3/ })).toBe(undefined)
-    const r = await $.command.run(comando(''))
-    expect(r.text).toContain('1 mimo')
+    expect((await $.command.run(comando(''))).text).toContain('1 mimo')
+
+    // Un toque suelto no lo hace hablar.
+    const dice = () => dicho(ui, 'arghos clic')
+    await reloj.advance(1_200)
+    expect(await dice()).toBe(undefined)
+
+    // Mientras lo sigan tocando, tampoco; habla recién al parar.
+    for (let i = 0; i < 8; i += 1) {
+      await tocar()
+      await reloj.advance(1_100)
+      expect(await dice()).toBe(undefined)
+    }
+    await reloj.advance(100)
+    expect(await dice()).toBeDefined()
+
+    // Cada racha llega al disco en una sola escritura.
+    expect(escritos.map(a => (a as { mimos: number }).mimos)).toEqual([1, 9])
+    expect((await $.command.run(comando(''))).text).toContain('9 mimos')
+    await ui.unmount()
+  })
+
+  test(`con el chat angosto se para encima del mensaje (${surface})`, async ($, on) => {
+    mundo(on)
+    await $.session.start(INICIO)
+    const props = { ...AL_LADO.props, maxColumns: 2 }
+    const ui = await $.ui.mount({ ...AL_LADO, props, surface })
+    expect(await ui.findAll({ type: 'Client', key: 'mascota' })).toHaveLength(1)
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })).toBeDefined()
+    expect(await dicho(ui, 'arghos inicio')).toBeDefined()
+    expect((await $.command.run(comando(''))).text).not.toContain('ensancha')
     await ui.unmount()
   })
 }
+
+test('salta cuando cambia el espacio, y no si se pidió menos movimiento', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const angosto = { ...AL_LADO.props, maxColumns: 2, floatColumns: 80 }
+  // Las filas libres sobre la cabeza bajan dos en lo más alto del salto.
+  const aire = async () => {
+    const caja = await ui.find({ in: 'mascota', type: 'Box' })
+    return (caja?.children?.length ?? 0) - 1
+  }
+
+  await ui.advance(1_000)
+  expect(await aire()).toBe(AIRE + 1)
+  await ui.redraw(angosto)
+  await ui.advance(100)
+  expect(await aire()).toBe(AIRE - 1)
+  await ui.advance(1_000)
+  expect(await aire()).toBe(AIRE + 1)
+
+  // Un cambio chiquito no lo asusta.
+  await ui.redraw({ ...angosto, floatColumns: 82 })
+  await ui.advance(100)
+  expect(await aire()).toBe(AIRE + 1)
+
+  await ui.setMotionReduced(true)
+  await ui.redraw({ ...angosto, floatColumns: 100 })
+  await ui.advance(100)
+  expect(await aire()).toBe(AIRE + 1)
+  await ui.unmount()
+})
+
+test('se esconde si taparía algo y vuelve cuando hay sitio', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const dibujo = () => ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })
+  const globo = () => dicho(ui, 'arghos inicio')
+  await ui.resize({ columns: 5, rows: AIRE + 2, in: 'mascota' })
+  expect(await globo()).toBeDefined()
+
+  const texto = { x: 0, y: AIRE + 1, columns: 5, rows: 1, kind: 'conversation' } as const
+  await ui.setBeneath([texto], { in: 'mascota' })
+  await ui.advance(500)
+  expect(await dibujo()).toBe(undefined)
+  expect(await globo()).toBe(undefined)
+  expect((await $.command.run(comando(''))).text).toContain('agachada')
+
+  await ui.setBeneath([], { in: 'mascota' })
+  await ui.advance(500)
+  expect(await dibujo()).toBe(undefined)
+  await ui.advance(1_000)
+  expect(await dibujo()).toBeDefined()
+  expect((await $.command.run(comando(''))).text).not.toContain('agachada')
+  await ui.unmount()
+})
+
+for (const maxColumns of [2, 40]) {
+  test(`el globo nunca se encima al texto (${maxColumns} columnas libres)`, async ($, on) => {
+    mundo(on)
+    await $.session.start(INICIO)
+    const props = { ...AL_LADO.props, maxColumns }
+    const ui = await $.ui.mount({ ...AL_LADO, props, surface: 'desktop' })
+    const globo = () => ui.find({ type: 'Text', text: 'arghos inicio', in: 'globo' })
+    await ui.resize({ columns: 17, rows: 4, in: 'globo' })
+    await ui.advance(300)
+    expect(await globo()).toBeDefined()
+
+    // Llega texto debajo: se quita al instante, sin esperar al reloj.
+    const texto = { x: 0, y: 1, columns: 9, rows: 1, kind: 'conversation' } as const
+    await ui.setBeneath([texto], { in: 'globo' })
+    expect(await globo()).toBe(undefined)
+    await ui.advance(1_000)
+    expect(await globo()).toBe(undefined)
+    expect(await ui.find({ in: 'mascota', type: 'Text', text: '%o o%' })).toBeDefined()
+
+    await ui.setBeneath([], { in: 'globo' })
+    await ui.advance(300)
+    expect(await globo()).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('salen dos corazones por toque, suben y no se enciman al texto', async ($, on) => {
+  mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  // En esta mascota angosta cabe un corazón por fila.
+  const filas = async () => (await ui.findAll({ in: 'mascota', type: 'Text', text: /<3/ })).length
+  const tocar = async (veces: number) => {
+    for (let i = 0; i < veces; i += 1) {
+      await ui.pointer({ type: 'down', x: 1, y: 3, button: 'left', in: 'mascota' })
+    }
+  }
+  await ui.resize({ columns: 5, rows: AIRE + 2, in: 'mascota' })
+  await ui.advance(1_000)
+  await tocar(1)
+  await ui.advance(1_000)
+  expect(await filas()).toBe(2)
+  await ui.advance(400)
+  expect(await filas()).toBe(0)
+
+  await tocar(2)
+  await ui.advance(1_000)
+  expect(await filas()).toBe(4)
+
+  const texto = { x: 0, y: 0, columns: 5, rows: AIRE + 1, kind: 'conversation' } as const
+  await ui.setBeneath([texto], { in: 'mascota' })
+  expect(await filas()).toBe(0)
+  expect(await ui.find({ in: 'mascota', type: 'Text', text: '%^ ^%' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('tocarla cierra el globo, para que no se cruce con los corazones', async ($, on) => {
+  const reloj = mundo(on)
+  await $.session.start(INICIO)
+  const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
+  const corazones = () => ui.find({ in: 'mascota', type: 'Text', text: /<3/ })
+  expect(await dicho(ui, 'arghos inicio')).toBeDefined()
+
+  for (let i = 0; i < 6; i += 1) {
+    await ui.pointer({ type: 'down', x: 1, y: 5, button: 'left', in: 'mascota' })
+  }
+  await ui.advance(400)
+  expect(await dicho(ui, 'arghos inicio')).toBe(undefined)
+  expect(await corazones()).toBeDefined()
+
+  // Al parar vuelve el globo, y los corazones que quedaban le dejan el sitio.
+  await reloj.advance(1_200)
+  expect(await dicho(ui, 'arghos clic')).toBeDefined()
+  expect(await corazones()).toBe(undefined)
+  await ui.unmount()
+})
 
 test('parpadea, y no lo hace si se pidió menos movimiento', async ($, on) => {
   mundo(on)
@@ -135,7 +312,7 @@ test('habla según el momento', async ($, on) => {
   on('tool.call', () => ({ result: {}, isError: true }) as never)
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
-  const dice = (text: string) => ui.find({ type: 'Text', text })
+  const dice = (text: string) => dicho(ui, text)
 
   await $.turn.start({ text: 'hola', turnId: 't1' })
   await reloj.advance(20_000)
@@ -157,7 +334,7 @@ test('de noche saluda con sueño', async ($, on) => {
   mundo(on, { ahora: MEDIANOCHE })
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: 'arghos noche' })).toBeDefined()
+  expect(await dicho(ui, 'arghos noche')).toBeDefined()
   await ui.unmount()
 })
 
@@ -183,7 +360,7 @@ test('/mascota cambia, nombra, enseña, silencia y oculta', async ($, on) => {
 
   await pedir('silenciar')
   await pedir('acariciar')
-  expect(await ui.find({ type: 'Text', text: 'michi clic' })).toBe(undefined)
+  expect(await dicho(ui, 'michi clic')).toBe(undefined)
   await pedir('ocultar')
   expect(await ui.find({ type: 'Client' })).toBe(undefined)
   await pedir('mostrar')
@@ -197,7 +374,7 @@ test('recuerda la elección de otra sesión', async ($, on) => {
   await $.session.start(INICIO)
   const ui = await $.ui.mount({ ...AL_LADO, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: 'Pelusa' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'michi inicio' })).toBe(undefined)
+  expect(await dicho(ui, 'michi inicio')).toBe(undefined)
   await ui.unmount()
 })
 
@@ -209,10 +386,10 @@ test('una mascota mal hecha se explica y no rompe a las demás', async ($, on) =
   expect(text).toContain('rota.json: «especie» es obligatoria')
 })
 
-test('sin espacio al lado no se dibuja, y /mascota lo avisa', async ($, on) => {
+test('con el chat muy angosto no se dibuja, y /mascota lo avisa', async ($, on) => {
   mundo(on)
   await $.session.start(INICIO)
-  const props = { ...AL_LADO.props, maxColumns: 2 }
+  const props = { ...AL_LADO.props, maxColumns: 2, floatColumns: 50 }
   const ui = await $.ui.mount({ ...AL_LADO, props, surface: 'desktop' })
   expect(await ui.find({ type: 'Client' })).toBe(undefined)
   expect((await $.command.run(comando(''))).text).toContain('ensancha')
@@ -221,7 +398,7 @@ test('sin espacio al lado no se dibuja, y /mascota lo avisa', async ($, on) => {
 
 for (const surface of ['mobile', 'vscode'] as const) {
   test(`va en la franja con un botón (${surface})`, async ($, on) => {
-    mundo(on)
+    const reloj = mundo(on)
     await $.session.start(INICIO)
     const ui = await $.ui.mount({
       plugin: 'mascota-ascii',
@@ -238,7 +415,8 @@ for (const surface of ['mobile', 'vscode'] as const) {
       },
     })
     expect(await ui.find({ type: 'Text', text: '%o o%' })).toBeDefined()
-    await ui.press({ key: 'mimo' })
+    for (let i = 0; i < 3; i += 1) await ui.press({ key: 'mimo' })
+    await reloj.advance(1_200)
     expect(await ui.find({ type: 'Text', text: 'arghos clic' })).toBeDefined()
     await ui.unmount()
   })
@@ -255,7 +433,28 @@ test('núcleo: reglas puras', () => {
   expect(elegirFrase([{ fin: ['a', 'b'] }], 'fin', 'a', 0)).toBe('b')
   expect(elegirFrase([{ cualquiera: ['z'] }], 'fin', 'z', 0)).toBe('z')
   expect(limpiar(' hola\n\u001b[31m  tú ', 20)).toBe('hola [31m tú')
-  expect(centrar('v', 5)).toBe('  v  ')
+  const perro = ['^ ^', 'o o', ' w ', 'U U']
+  const piso = AIRE + 1 // donde empieza el dibujo
+  const linea = (y: number, x = 0) => ({ x, y: piso + y, columns: 3, rows: 1 })
+  expect(cuantoSeAgacha(perro, [])).toBe(0)
+  expect(cuantoSeAgacha(perro, [linea(-1)])).toBe(0) // solo toca el aire
+  expect(cuantoSeAgacha(perro, [linea(0)])).toBe(1)
+  expect(cuantoSeAgacha(perro, [linea(1)])).toBe(2)
+  expect(cuantoSeAgacha(perro, [linea(2)])).toBe(4) // no alcanza ni para asomarse
+  expect(cuantoSeAgacha(perro, [linea(0, 3)])).toBe(0) // al costado, no encima
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: piso + 2, columns: 1, rows: 1 }])).toBe(0) // hueco del dibujo
+  // Una barrita delgada cuenta a cualquier altura, y también entre los ojos.
+  for (const y of [piso + 0.1, piso + 0.35, piso + 0.6, piso + 0.7]) {
+    expect(cuantoSeAgacha(perro, [{ x: 0, y, columns: 3, rows: 0.28 }])).toBe(1)
+  }
+  expect(cuantoSeAgacha(perro, [{ x: 1, y: piso + 0.4, columns: 1, rows: 0.28 }])).toBe(1)
+  // El roce de algo de afuera, pegado al borde, no.
+  expect(cuantoSeAgacha(perro, [{ x: 0, y: piso + 3.8, columns: 3, rows: 0.2 }])).toBe(0)
+  expect(partir('hola qué tal', 8)).toEqual(['hola qué', 'tal'])
+  expect(partir('abcdefg hi', 3)).toEqual(['abc', 'def', 'g', 'hi'])
+  expect(sitios(0, 0, 11)).toEqual([])
+  expect(sitios(9, 0, 11)).toEqual([0, 4, 8])
+  expect([0, 1, 2, 3, 4].map(n => sitios(1, n, 11))).toEqual([[4], [6], [8], [2], [0]])
   expect(tramos('%%a', '%')).toEqual([
     { texto: '%%', tenue: true },
     { texto: 'a', tenue: false },

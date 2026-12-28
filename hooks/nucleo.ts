@@ -159,8 +159,90 @@ export const llano = (texto: string) =>
     .toLowerCase()
     .trim()
 
-export const centrar = (texto: string, ancho: number) =>
-  (' '.repeat(Math.max(0, Math.floor((ancho - texto.length) / 2))) + texto).padEnd(ancho)
+/** Filas libres sobre la primera de corazones: el sitio para que suban y para saltar. */
+export const AIRE = 4
+/** Asomar menos filas que esto no se entiende: mejor se esconde entera. */
+const MINIMO_ASOMADA = 2
+/** Un roce menor que esto, en celdas, no cuenta como tapar. */
+const ROCE = 0.3
+
+type Zona = { x: number; y: number; columns: number; rows: number }
+
+/**
+ * Lo que de verdad estorba en una región. Las zonas llegan recortadas a ella: una
+ * tirita pegada al borde es el roce de algo de afuera, pero una suelta adentro es
+ * algo delgado de verdad, como las barras de color de una lista de cambios.
+ */
+export const estorbos = (zonas: readonly Zona[], columnas: number, filas: number) =>
+  zonas.filter(z => {
+    const alBorde = (desde: number, largo: number, total: number) =>
+      largo <= ROCE && (desde <= 0 || desde + largo >= total)
+    return !alBorde(z.x, z.columns, columnas) && !alBorde(z.y, z.rows, filas)
+  })
+
+/** Si algo pisa la fila `y` entre dos columnas. Lo delgado cuenta aunque pise poco. */
+export const pisada = (zonas: readonly Zona[], y: number, desde: number, hasta: number) =>
+  zonas.some(
+    z =>
+      Math.min(hasta, z.x + z.columns) - Math.max(desde, z.x) > Math.min(ROCE, z.columns * 0.4) &&
+      Math.min(y + 1, z.y + z.rows) - Math.max(y, z.y) > Math.min(ROCE, z.rows * 0.4),
+  )
+
+/**
+ * Cuántas filas debe bajar el dibujo para no encimarse con nada: 0 si está libre,
+ * todas si no hay sitio. Al bajar asoma solo la parte de arriba.
+ */
+export function cuantoSeAgacha(filas: readonly string[], ocupado: readonly Zona[]): number {
+  // El dibujo empieza debajo del aire y de la fila de corazones.
+  const piso = AIRE + 1
+  const zonas = estorbos(ocupado, filas[0]?.length ?? 0, piso + filas.length)
+
+  for (let baja = 0; baja === 0 || filas.length - baja >= MINIMO_ASOMADA; baja += 1) {
+    const libre = filas
+      .slice(0, filas.length - baja)
+      // Cuenta la silueta entera: entre los ojos tampoco debe verse nada.
+      .every(
+        (fila, i) =>
+          fila.trim() === '' ||
+          !pisada(zonas, piso + baja + i, fila.search(/\S/), fila.trimEnd().length),
+      )
+    if (libre) return baja
+  }
+  return filas.length
+}
+
+/**
+ * En qué columnas salen los corazones de una fila. `salidos` son los que ya hubo:
+ * cambia el sitio de cada uno para que no suban en columna. Devuelve menos de los
+ * pedidos si no entran; el resto espera a la fila siguiente.
+ */
+export function sitios(pedidos: number, salidos: number, ancho: number): number[] {
+  const todos: number[] = []
+  for (let x = (salidos % 2) * 2; x + 2 <= ancho; x += 4) todos.push(x)
+  return Array.from(
+    { length: Math.min(pedidos, todos.length) },
+    (_, i) => todos[(Math.floor(salidos / 2) + 1 + i) % todos.length]!,
+  ).sort((a, b) => a - b)
+}
+
+/** Parte un texto en líneas de hasta `ancho` letras, sin cortar palabras si se puede. */
+export function partir(texto: string, ancho: number): string[] {
+  const lineas: string[] = []
+  let linea = ''
+  for (let palabra of texto.split(' ')) {
+    if (linea !== '' && linea.length + 1 + palabra.length <= ancho) {
+      linea += ` ${palabra}`
+      continue
+    }
+    if (linea !== '') lineas.push(linea)
+    while (palabra.length > ancho) {
+      lineas.push(palabra.slice(0, ancho))
+      palabra = palabra.slice(ancho)
+    }
+    linea = palabra
+  }
+  return linea === '' ? lineas : [...lineas, linea]
+}
 
 /** Parte una fila en tramos normales y tenues. */
 export function tramos(fila: string, tenues: string): { texto: string; tenue: boolean }[] {
